@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexAI — Virtual Lawyer Chat</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app-style.css" />
+  <style>
+    .chat-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      height: calc(100vh - 65px);
+      overflow: hidden;
+    }
+
+    /* Doc sidebar */
+    .doc-sidebar {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 20px;
+      background: var(--dark2);
+    }
+    .doc-sidebar h3 { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 12px; }
+    .doc-info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .doc-name { font-size: 0.9rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .doc-type { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 10px; }
+    .doc-risk-row { display: flex; align-items: center; gap: 8px; }
+
+    .suggestions-section { margin-bottom: 16px; }
+    .suggestion-chip {
+      display: block;
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      text-align: left;
+      margin-bottom: 7px;
+      transition: all 0.15s;
+      cursor: pointer;
+    }
+    .suggestion-chip:hover { background: rgba(26,86,255,0.08); border-color: rgba(26,86,255,0.3); color: #6fa3ff; }
+
+    .clear-btn {
+      width: 100%;
+      background: rgba(255,77,77,0.08);
+      border: 1px solid rgba(255,77,77,0.2);
+      color: rgba(255,100,100,0.8);
+      padding: 9px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: all 0.15s;
+      margin-top: auto;
+    }
+    .clear-btn:hover { background: rgba(255,77,77,0.15); }
+
+    /* Chat area */
+    .chat-area { display: flex; flex-direction: column; overflow: hidden; }
+    .messages-wrap {
+      flex: 1; overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .message { display: flex; gap: 12px; max-width: 80%; }
+    .message.user { align-self: flex-end; flex-direction: row-reverse; }
+    .message.assistant { align-self: flex-start; }
+    .msg-avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; font-weight: 800;
+      flex-shrink: 0;
+    }
+    .msg-avatar.user { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; }
+    .msg-avatar.assistant { background: rgba(26,86,255,0.15); color: #6fa3ff; border: 1px solid rgba(26,86,255,0.25); }
+    .msg-bubble {
+      padding: 13px 16px;
+      border-radius: 14px;
+      font-size: 0.87rem;
+      line-height: 1.65;
+    }
+    .message.user .msg-bubble {
+      background: var(--primary);
+      color: #fff;
+      border-radius: 14px 4px 14px 14px;
+    }
+    .message.assistant .msg-bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 4px 14px 14px 14px;
+      white-space: pre-wrap;
+    }
+    .msg-time { font-size: 0.7rem; color: var(--text-dim); margin-top: 4px; text-align: right; }
+    .message.assistant .msg-time { text-align: left; }
+
+    /* Typing indicator */
+    .typing-indicator .msg-bubble {
+      display: flex; align-items: center; gap: 5px; padding: 14px 16px;
+    }
+    .typing-dot {
+      width: 7px; height: 7px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      animation: typing-bounce 1.2s ease-in-out infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing-bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-8px)} }
+
+    /* Input area */
+    .input-area {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      background: var(--dark);
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      transition: border-color 0.15s;
+    }
+    .input-row:focus-within { border-color: rgba(26,86,255,0.4); }
+    #msg-input {
+      flex: 1; background: none; border: none; outline: none;
+      color: var(--text); font-size: 0.9rem; resize: none;
+      max-height: 120px; min-height: 24px;
+      font-family: inherit; line-height: 1.5;
+    }
+    #msg-input::placeholder { color: var(--text-dim); }
+    .send-btn {
+      background: var(--primary);
+      color: #fff; border: none;
+      width: 36px; height: 36px;
+      border-radius: 9px;
+      font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .send-btn:hover:not(:disabled) { background: var(--primary-dark); }
+    .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .input-hint { font-size: 0.73rem; color: var(--text-dim); margin-top: 8px; text-align: center; }
+
+    .welcome-msg {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+    .welcome-msg .icon { font-size: 3rem; margin-bottom: 12px; }
+    .welcome-msg h3 { font-size: 1.1rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .welcome-msg p { font-size: 0.88rem; line-height: 1.65; max-width: 480px; margin: 0 auto; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><span class="logo-icon">⚖</span>Lex<span class="accent">AI</span></div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" href="dashboard.html"><span class="nav-icon">📁</span> My Documents</a>
+      <a class="nav-item" href="#" id="analysis-link"><span class="nav-icon">📊</span> Analysis Report</a>
+      <a class="nav-item active" href="#"><span class="nav-icon">💬</span> AI Lawyer Chat</a>
+      <a class="nav-item" href="generate.html"><span class="nav-icon">✨</span> Contract Generator</a>
+      <a class="nav-item" href="compare.html"><span class="nav-icon">⚖️</span> Compare Documents</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="user-info">
+        <div class="user-avatar" id="user-avatar">U</div>
+        <div>
+          <div class="user-name" id="user-name">Loading...</div>
+          <div class="user-email" id="user-email"></div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="logout()">Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main-content" style="overflow:hidden">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Virtual Lawyer</div>
+        <div class="topbar-subtitle" id="topbar-subtitle">Ask any question about your document</div>
+      </div>
+      <a href="#" id="view-analysis-btn" class="btn-secondary" style="text-decoration:none">📊 View Analysis</a>
+    </div>
+
+    <div class="chat-layout">
+      <!-- Doc info & suggestions -->
+      <div class="doc-sidebar">
+        <h3>Document</h3>
+        <div class="doc-info-card" id="doc-info-card">
+          <div class="spinner-lg" style="margin:0 auto"></div>
+        </div>
+
+        <div class="suggestions-section">
+          <h3>Quick Questions</h3>
+          <button class="suggestion-chip" onclick="sendSuggestion(this)">What are the main risks in this document?</button>
+          <button class="suggestion-chip" onclick="sendSuggestion(this)">Which clauses are most unfavorable to me?</button>
+          <button class="suggestion-chip" onclick="sendSuggestion(this)">What should I negotiate before signing?</button>
+          <button class="suggestion-chip" onclick="sendSuggestion(this)">Explain the termination conditions</button>
+          <button class="suggestion-chip" onclick="sendSuggestion(this)">What are my rights under this agreement?</button>
+          <button class="suggestion-chip" onclick="sendSuggestion(this)">Are there any unusual or hidden clauses?</button>
+          <button class="suggestion-chip" onclick="sendSuggestion(this)">Is this compliant with Indian law?</button>
+        </div>
+
+        <button class="clear-btn" onclick="clearChat()">🗑 Clear Chat History</button>
+      </div>
+
+      <!-- Chat area -->
+      <div class="chat-area">
+        <div class="messages-wrap" id="messages-wrap">
+          <div class="welcome-msg" id="welcome-msg">
+            <div class="icon">⚖️</div>
+            <h3>LexAI Virtual Lawyer</h3>
+            <p>I've read your entire document and I'm ready to answer any questions about it. Ask me anything — about specific clauses, risks, your rights, or what you should negotiate.</p>
+          </div>
+        </div>
+
+        <div class="input-area">
+          <div class="input-row">
+            <textarea id="msg-input" placeholder="Ask about your legal document..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+            <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+          </div>
+          <div class="input-hint">Press Enter to send · Shift+Enter for new line</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="api.js"></script>
+<script>
+  requireAuth();
+  const user = getUser();
+  if (user) {
+    document.getElementById("user-name").textContent = user.name;
+    document.getElementById("user-email").textContent = user.email;
+    document.getElementById("user-avatar").textContent = user.name.charAt(0).toUpperCase();
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const docId = params.get("id");
+  if (!docId) window.location.href = "/dashboard.html";
+
+  document.getElementById("analysis-link").href = `analyze.html?id=${docId}`;
+  document.getElementById("view-analysis-btn").href = `analyze.html?id=${docId}`;
+
+  let isLoading = false;
+  let currentDoc = null;
+
+  function autoResize(el) {
+    el.style.height = "auto";
+    el.style.height = Math.min(el.scrollHeight, 120) + "px";
+  }
+
+  function handleKey(e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function scrollBottom() {
+    const wrap = document.getElementById("messages-wrap");
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  function fmtTime(iso) {
+    return new Date(iso || Date.now()).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function appendMessage(role, content, time) {
+    const welcome = document.getElementById("welcome-msg");
+    if (welcome) welcome.remove();
+
+    const wrap = document.getElementById("messages-wrap");
+    const isUser = role === "user";
+    const initials = isUser ? (user?.name?.charAt(0) || "U") : "⚖";
+
+    const div = document.createElement("div");
+    div.className = `message ${role}`;
+    div.innerHTML = `
+      <div class="msg-avatar ${role}">${initials}</div>
+      <div>
+        <div class="msg-bubble">${content.replace(/\n/g, "<br>")}</div>
+        <div class="msg-time">${fmtTime(time)}</div>
+      </div>`;
+    wrap.appendChild(div);
+    scrollBottom();
+    return div;
+  }
+
+  function showTyping() {
+    const wrap = document.getElementById("messages-wrap");
+    const div = document.createElement("div");
+    div.id = "typing";
+    div.className = "message assistant typing-indicator";
+    div.innerHTML = `
+      <div class="msg-avatar assistant">⚖</div>
+      <div class="msg-bubble">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>`;
+    wrap.appendChild(div);
+    scrollBottom();
+  }
+
+  function hideTyping() {
+    const el = document.getElementById("typing");
+    if (el) el.remove();
+  }
+
+  async function sendMessage(overrideText) {
+    if (isLoading) return;
+    const input = document.getElementById("msg-input");
+    const text = overrideText || input.value.trim();
+    if (!text) return;
+
+    input.value = "";
+    input.style.height = "auto";
+    isLoading = true;
+    document.getElementById("send-btn").disabled = true;
+
+    appendMessage("user", text);
+    showTyping();
+
+    try {
+      const data = await apiCall(`/documents/${docId}/chat`, {
+        method: "POST",
+        body: JSON.stringify({ message: text })
+      });
+      hideTyping();
+      appendMessage("assistant", data.reply);
+    } catch (e) {
+      hideTyping();
+      appendMessage("assistant", `Sorry, I encountered an error: ${e.message}`);
+    }
+
+    isLoading = false;
+    document.getElementById("send-btn").disabled = false;
+    input.focus();
+  }
+
+  function sendSuggestion(btn) {
+    sendMessage(btn.textContent.trim());
+  }
+
+  async function clearChat() {
+    if (!confirm("Clear all chat history for this document?")) return;
+    try {
+      await apiCall(`/documents/${docId}/chat`, { method: "DELETE" });
+      document.getElementById("messages-wrap").innerHTML = `
+        <div class="welcome-msg" id="welcome-msg">
+          <div class="icon">⚖️</div>
+          <h3>Chat cleared</h3>
+          <p>Ask me anything about your legal document.</p>
+        </div>`;
+      showToast("Chat cleared", "success");
+    } catch (e) { showToast(e.message, "error"); }
+  }
+
+  async function loadDocInfo() {
+    try {
+      const doc = await apiCall(`/documents/${docId}`);
+      currentDoc = doc;
+      document.getElementById("topbar-subtitle").textContent = doc.filename;
+
+      const riskHtml = doc.analysis
+        ? `<div class="doc-risk-row">
+            <span class="risk-badge risk-${doc.analysis.risk_level}">${doc.analysis.risk_level} RISK</span>
+            <span style="font-size:0.78rem;color:var(--text-muted)">${Math.round(doc.analysis.overall_risk_score)}/100</span>
+           </div>`
+        : `<span style="font-size:0.78rem;color:var(--text-muted)">Not analyzed yet</span>`;
+
+      document.getElementById("doc-info-card").innerHTML = `
+        <div class="doc-name">${doc.filename}</div>
+        <div class="doc-type">${doc.analysis?.document_type || "—"} · ${doc.pages} pages</div>
+        ${riskHtml}`;
+    } catch (e) { showToast(e.message, "error"); }
+  }
+
+  async function loadHistory() {
+    try {
+      const messages = await apiCall(`/documents/${docId}/chat`);
+      if (messages && messages.length > 0) {
+        document.getElementById("welcome-msg")?.remove();
+        messages.forEach(m => appendMessage(m.role, m.content, m.created_at));
+      }
+    } catch (e) { console.error("Load history error:", e); }
+  }
+
+  (async () => {
+    await loadDocInfo();
+    await loadHistory();
+    document.getElementById("msg-input").focus();
+  })();
+</script>
+</body>
+</html>

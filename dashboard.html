@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexAI — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app-style.css" />
+  <style>
+    .upload-zone {
+      border: 2px dashed rgba(26,86,255,0.35);
+      border-radius: 16px;
+      padding: 56px 32px;
+      text-align: center;
+      background: rgba(26,86,255,0.04);
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 32px;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: rgba(26,86,255,0.7);
+      background: rgba(26,86,255,0.08);
+    }
+    .upload-zone .upload-icon { font-size: 3rem; margin-bottom: 12px; }
+    .upload-zone h3 { font-size: 1.05rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .upload-zone p { font-size: 0.85rem; color: var(--text-muted); }
+    .upload-zone .file-types {
+      display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap;
+    }
+    .file-type-tag {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    #file-input { display: none; }
+
+    .upload-progress {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+      display: none;
+    }
+    .progress-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .progress-filename { font-weight: 600; font-size: 0.9rem; }
+    .progress-status { font-size: 0.8rem; color: var(--text-muted); }
+    .progress-bar-wrap { height: 6px; background: rgba(255,255,255,0.08); border-radius: 100px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 100px; transition: width 0.3s; }
+
+    .docs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .doc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: all 0.2s;
+      position: relative;
+    }
+    .doc-card:hover { border-color: rgba(26,86,255,0.3); transform: translateY(-2px); }
+    .doc-card-top { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+    .doc-icon-wrap {
+      width: 46px; height: 46px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+    .doc-icon-pdf { background: rgba(255,77,77,0.12); }
+    .doc-icon-docx { background: rgba(26,86,255,0.12); }
+    .doc-icon-txt { background: rgba(255,170,0,0.1); }
+    .doc-icon-image { background: rgba(34,197,94,0.1); }
+    .doc-name { font-size: 0.9rem; font-weight: 700; color: var(--text); margin-bottom: 4px; word-break: break-word; }
+    .doc-meta { font-size: 0.75rem; color: var(--text-muted); }
+    .doc-meta span { margin-right: 10px; }
+    .doc-status-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 100px;
+      font-size: 0.73rem; font-weight: 700;
+    }
+    .status-pending { background: rgba(255,255,255,0.06); color: var(--text-muted); }
+    .status-analyzing { background: rgba(26,86,255,0.15); color: #6fa3ff; }
+    .status-done { background: rgba(34,197,94,0.12); color: #4ade80; }
+    .status-error { background: rgba(255,77,77,0.12); color: #ff8080; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .status-analyzing .status-dot { animation: blink 1.2s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .doc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .doc-actions a, .doc-actions button { flex: 1; min-width: 80px; text-align: center; padding: 8px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .stat-card .stat-val { font-size: 2rem; font-weight: 900; color: var(--text); line-height: 1; }
+    .stat-card .stat-label { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon">⚖</span>
+      Lex<span class="accent">AI</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item active" href="dashboard.html"><span class="nav-icon">📁</span> My Documents</a>
+      <a class="nav-item" href="generate.html"><span class="nav-icon">✨</span> Contract Generator</a>
+      <a class="nav-item" href="compare.html"><span class="nav-icon">⚖️</span> Compare Documents</a>
+      <a class="nav-item" href="index.html"><span class="nav-icon">🏠</span> Home</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="user-info">
+        <div class="user-avatar" id="user-avatar">U</div>
+        <div>
+          <div class="user-name" id="user-name">Loading...</div>
+          <div class="user-email" id="user-email"></div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="logout()">Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">My Documents</div>
+        <div class="topbar-subtitle">Upload and analyze your legal documents</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+      <!-- Stats -->
+      <div class="stats-row" id="stats-row">
+        <div class="stat-card">
+          <div class="stat-val" id="stat-total">—</div>
+          <div class="stat-label">Total Documents</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-analyzed">—</div>
+          <div class="stat-label">Analyzed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-high" style="color:var(--high)">—</div>
+          <div class="stat-label">High Risk Docs</div>
+        </div>
+      </div>
+
+      <!-- Upload Zone -->
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon">📤</div>
+        <h3>Upload Legal Document</h3>
+        <p>Click to browse or drag & drop your file here</p>
+        <div class="file-types">
+          <span class="file-type-tag">PDF</span>
+          <span class="file-type-tag">DOCX</span>
+          <span class="file-type-tag">TXT</span>
+          <span class="file-type-tag">PNG / JPG</span>
+        </div>
+        <input type="file" id="file-input" accept=".pdf,.docx,.doc,.txt,.png,.jpg,.jpeg" onchange="handleFileSelect(event)" />
+      </div>
+
+      <!-- Upload progress -->
+      <div class="upload-progress" id="upload-progress">
+        <div class="progress-header">
+          <span style="font-size:1.3rem">📄</span>
+          <div>
+            <div class="progress-filename" id="progress-filename">Uploading...</div>
+            <div class="progress-status" id="progress-status">Processing document...</div>
+          </div>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Documents Grid -->
+      <div id="docs-container">
+        <div class="empty-state" id="empty-state" style="display:none">
+          <div class="empty-icon">📂</div>
+          <h3>No documents yet</h3>
+          <p>Upload your first legal document to get started</p>
+        </div>
+        <div class="docs-grid" id="docs-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="api.js"></script>
+<script>
+  requireAuth();
+
+  const user = getUser();
+  if (user) {
+    document.getElementById("user-name").textContent = user.name;
+    document.getElementById("user-email").textContent = user.email;
+    document.getElementById("user-avatar").textContent = user.name.charAt(0).toUpperCase();
+  }
+
+  // Drag & drop
+  const zone = document.getElementById("upload-zone");
+  zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("drag-over"); });
+  zone.addEventListener("dragleave", () => zone.classList.remove("drag-over"));
+  zone.addEventListener("drop", e => {
+    e.preventDefault(); zone.classList.remove("drag-over");
+    const file = e.dataTransfer.files[0];
+    if (file) uploadFile(file);
+  });
+
+  function handleFileSelect(e) { const f = e.target.files[0]; if (f) uploadFile(f); }
+
+  function fileIcon(type) {
+    return { pdf: "📄", docx: "📝", doc: "📝", txt: "📃", image: "🖼️" }[type] || "📄";
+  }
+  function fileIconClass(type) {
+    return { pdf: "doc-icon-pdf", docx: "doc-icon-docx", doc: "doc-icon-docx", txt: "doc-icon-txt", image: "doc-icon-image" }[type] || "doc-icon-pdf";
+  }
+
+  async function uploadFile(file) {
+    const MAX = 20 * 1024 * 1024;
+    if (file.size > MAX) { showToast("File too large (max 20 MB)", "error"); return; }
+
+    const prog = document.getElementById("upload-progress");
+    prog.style.display = "block";
+    document.getElementById("progress-filename").textContent = file.name;
+    document.getElementById("progress-status").textContent = "Uploading...";
+    document.getElementById("progress-fill").style.width = "20%";
+
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+      document.getElementById("progress-fill").style.width = "60%";
+      const doc = await apiCall("/documents/upload", { method: "POST", body: fd });
+      document.getElementById("progress-fill").style.width = "100%";
+      document.getElementById("progress-status").textContent = "Uploaded! Starting analysis...";
+
+      // Auto-start analysis
+      try {
+        await apiCall(`/documents/${doc.id}/analyze`, { method: "POST" });
+        document.getElementById("progress-status").textContent = "Analysis started in background";
+      } catch (e) {
+        document.getElementById("progress-status").textContent = `Uploaded. ${e.message}`;
+      }
+
+      setTimeout(() => { prog.style.display = "none"; }, 2500);
+      showToast(`${file.name} uploaded! Analysis running...`, "success");
+      loadDocuments();
+    } catch (e) {
+      prog.style.display = "none";
+      showToast(e.message, "error");
+    }
+    document.getElementById("file-input").value = "";
+  }
+
+  function renderStatusBadge(status) {
+    const map = {
+      pending: ["Pending", "status-pending", "○"],
+      analyzing: ["Analyzing…", "status-analyzing", "●"],
+      done: ["Analyzed", "status-done", "✓"],
+      error: ["Error", "status-error", "✗"]
+    };
+    const [label, cls, dot] = map[status] || ["Unknown", "status-pending", "○"];
+    return `<span class="status-badge ${cls}"><span class="status-dot"></span>${label}</span>`;
+  }
+
+  function renderDocCard(doc) {
+    const icon = fileIcon(doc.file_type);
+    const iconCls = fileIconClass(doc.file_type);
+    const hasAnalysis = doc.status === "done" && doc.risk_level;
+
+    let riskHtml = "";
+    if (hasAnalysis) {
+      riskHtml = `<span class="risk-badge risk-${doc.risk_level}">${doc.risk_level} RISK · ${doc.overall_risk_score}/100</span>`;
+    }
+
+    let analyzeBtn = "";
+    if (doc.status === "pending" || doc.status === "error") {
+      analyzeBtn = `<button class="btn-secondary" onclick="analyzeDoc(${doc.id}, this)">🔍 Analyze</button>`;
+    }
+    const viewBtn = doc.status === "done"
+      ? `<a href="analyze.html?id=${doc.id}" class="btn-primary" style="text-decoration:none">View Report</a>`
+      : `<button class="btn-secondary" disabled style="opacity:0.4">View Report</button>`;
+    const chatBtn = doc.status === "done"
+      ? `<a href="chat.html?id=${doc.id}" class="btn-secondary" style="text-decoration:none">💬 Chat</a>`
+      : "";
+    const delBtn = `<button class="btn-icon" onclick="deleteDoc(${doc.id}, '${doc.filename}')" title="Delete">🗑</button>`;
+
+    return `
+    <div class="doc-card" id="doc-${doc.id}">
+      <div class="doc-card-top">
+        <div class="doc-icon-wrap ${iconCls}">${icon}</div>
+        <div style="flex:1;min-width:0">
+          <div class="doc-name" title="${doc.filename}">${doc.filename}</div>
+          <div class="doc-meta">
+            <span>📅 ${fmtDate(doc.created_at)}</span>
+            <span>📄 ${doc.pages} page${doc.pages !== 1 ? "s" : ""}</span>
+            ${doc.document_type ? `<span>· ${doc.document_type}</span>` : ""}
+          </div>
+        </div>
+        ${delBtn}
+      </div>
+      <div class="doc-status-row">
+        ${renderStatusBadge(doc.status)}
+        ${riskHtml}
+      </div>
+      <div class="doc-actions">
+        ${viewBtn}
+        ${chatBtn}
+        ${analyzeBtn}
+      </div>
+    </div>`;
+  }
+
+  let pollingInterval = null;
+
+  async function loadDocuments() {
+    try {
+      const docs = await apiCall("/documents");
+      const grid = document.getElementById("docs-grid");
+      const empty = document.getElementById("empty-state");
+
+      if (!docs || docs.length === 0) {
+        grid.innerHTML = "";
+        empty.style.display = "block";
+        document.getElementById("stat-total").textContent = "0";
+        document.getElementById("stat-analyzed").textContent = "0";
+        document.getElementById("stat-high").textContent = "0";
+        return;
+      }
+
+      empty.style.display = "none";
+      grid.innerHTML = docs.map(renderDocCard).join("");
+
+      // Stats
+      document.getElementById("stat-total").textContent = docs.length;
+      document.getElementById("stat-analyzed").textContent = docs.filter(d => d.status === "done").length;
+      document.getElementById("stat-high").textContent = docs.filter(d => d.risk_level === "HIGH").length;
+
+      // Auto-poll if any doc is analyzing
+      const analyzing = docs.some(d => d.status === "analyzing");
+      if (analyzing && !pollingInterval) {
+        pollingInterval = setInterval(loadDocuments, 4000);
+      } else if (!analyzing && pollingInterval) {
+        clearInterval(pollingInterval);
+        pollingInterval = null;
+      }
+    } catch (e) {
+      if (!e.message.includes("401")) showToast(e.message, "error");
+    }
+  }
+
+  async function analyzeDoc(id, btn) {
+    btn.disabled = true; btn.textContent = "Starting...";
+    try {
+      await apiCall(`/documents/${id}/analyze`, { method: "POST" });
+      showToast("Analysis started!", "success");
+      loadDocuments();
+    } catch (e) {
+      showToast(e.message, "error");
+      btn.disabled = false; btn.textContent = "🔍 Analyze";
+    }
+  }
+
+  async function deleteDoc(id, name) {
+    if (!confirm(`Delete "${name}"?\nThis will also remove its analysis and chat history.`)) return;
+    try {
+      await apiCall(`/documents/${id}`, { method: "DELETE" });
+      showToast("Document deleted", "success");
+      loadDocuments();
+    } catch (e) {
+      showToast(e.message, "error");
+    }
+  }
+
+  loadDocuments();
+</script>
+</body>
+</html>

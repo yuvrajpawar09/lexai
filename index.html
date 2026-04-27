@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexAI — AI-Powered Virtual Law Firm & Legal Risk Analyzer</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-inner">
+      <div class="nav-logo">
+        <span class="logo-icon">⚖</span>
+        <span class="logo-text">Lex<span class="accent">AI</span></span>
+      </div>
+      <ul class="nav-links">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#results">Results</a></li>
+        <li><a href="#tech">Technology</a></li>
+      </ul>
+      <a href="login.html" id="nav-cta-btn" class="nav-cta">Get Started</a>
+      <button class="nav-toggle" id="navToggle">&#9776;</button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="hero-bg">
+      <div class="hero-orb orb1"></div>
+      <div class="hero-orb orb2"></div>
+      <div class="hero-orb orb3"></div>
+      <div class="grid-overlay"></div>
+    </div>
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        AI-Powered Legal Intelligence
+      </div>
+      <h1 class="hero-title">
+        Your Virtual<br />
+        <span class="gradient-text">Law Firm</span><br />
+        Powered by AI
+      </h1>
+      <p class="hero-subtitle">
+        Analyze legal documents instantly. Detect hidden risks, loopholes, and unfair clauses
+        with enterprise-grade NLP — accessible to everyone, running privately on your device.
+      </p>
+      <div class="hero-actions">
+        <a href="login.html" class="btn-primary" id="hero-cta">Start Analyzing Free</a>
+        <a href="#how-it-works" class="btn-outline">See How It Works</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat">
+          <span class="stat-num">0.887</span>
+          <span class="stat-label">F1 Score</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat">
+          <span class="stat-num">41</span>
+          <span class="stat-label">Clause Categories</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat">
+          <span class="stat-num">+58%</span>
+          <span class="stat-label">Comprehension Gain</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat">
+          <span class="stat-num">4.4/5</span>
+          <span class="stat-label">User Satisfaction</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="doc-card">
+        <div class="doc-header">
+          <div class="doc-icon">📄</div>
+          <div>
+            <div class="doc-title">Employment Contract.pdf</div>
+            <div class="doc-sub">Analyzing clauses...</div>
+          </div>
+          <div class="doc-status analyzing">Analyzing</div>
+        </div>
+        <div class="doc-clauses">
+          <div class="clause-item high">
+            <span class="clause-dot"></span>
+            <div>
+              <div class="clause-type">Non-Compete Clause</div>
+              <div class="clause-risk">HIGH RISK — Overly broad restriction (5 years)</div>
+            </div>
+            <span class="risk-badge high">HIGH</span>
+          </div>
+          <div class="clause-item medium">
+            <span class="clause-dot"></span>
+            <div>
+              <div class="clause-type">Termination Clause</div>
+              <div class="clause-risk">MEDIUM RISK — No notice period defined</div>
+            </div>
+            <span class="risk-badge medium">MED</span>
+          </div>
+          <div class="clause-item low">
+            <span class="clause-dot"></span>
+            <div>
+              <div class="clause-type">Confidentiality Agreement</div>
+              <div class="clause-risk">LOW RISK — Standard NDA terms</div>
+            </div>
+            <span class="risk-badge low">LOW</span>
+          </div>
+        </div>
+        <div class="doc-score">
+          <span>Overall Risk Score</span>
+          <div class="score-bar">
+            <div class="score-fill" style="width: 68%"></div>
+          </div>
+          <span class="score-num">68/100</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROBLEM STATEMENT -->
+  <section class="problem-section">
+    <div class="container">
+      <div class="section-tag">The Problem</div>
+      <h2 class="section-title">Legal Language Creates a Barrier for Everyone</h2>
+      <p class="section-sub">Millions of people sign contracts without fully understanding their obligations, risks, or hidden clauses.</p>
+      <div class="problem-grid">
+        <div class="problem-card">
+          <div class="problem-icon">💸</div>
+          <h3>Expensive Legal Help</h3>
+          <p>Commercial platforms like Kira and LexCheck are priced at USD 10K–200K/year — completely inaccessible to individuals and small businesses.</p>
+        </div>
+        <div class="problem-card">
+          <div class="problem-icon">🔍</div>
+          <h3>Hidden Risks & Loopholes</h3>
+          <p>Most people sign contracts without fully understanding obligations, risks, or hidden clauses buried in complex legal language.</p>
+        </div>
+        <div class="problem-card">
+          <div class="problem-icon">🌐</div>
+          <h3>No Indian Legal Context</h3>
+          <p>Existing systems lack clause-level risk scoring tailored to the Indian Contract Act and Indian legal precedents.</p>
+        </div>
+        <div class="problem-card">
+          <div class="problem-icon">🔒</div>
+          <h3>Privacy Concerns</h3>
+          <p>Commercial tools require cloud data upload — unacceptable for sensitive legal documents. No locally deployable privacy-preserving solution exists.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TARGET USERS -->
+  <section class="users-section">
+    <div class="container">
+      <div class="section-tag">Who It's For</div>
+      <h2 class="section-title">Built for Everyone Who Deals with Legal Documents</h2>
+      <div class="users-grid">
+        <div class="user-card">
+          <div class="user-emoji">👥</div>
+          <h4>Common Citizens</h4>
+          <p>Understand rental, employment, and service agreements before signing</p>
+        </div>
+        <div class="user-card">
+          <div class="user-emoji">💡</div>
+          <h4>Startups & Founders</h4>
+          <p>Review investor agreements, partnership deeds, and vendor contracts</p>
+        </div>
+        <div class="user-card">
+          <div class="user-emoji">💻</div>
+          <h4>Freelancers</h4>
+          <p>Protect yourself with clear understanding of client contracts</p>
+        </div>
+        <div class="user-card">
+          <div class="user-emoji">📈</div>
+          <h4>Small Businesses</h4>
+          <p>Analyze supplier, distributor, and service provider agreements</p>
+        </div>
+        <div class="user-card">
+          <div class="user-emoji">👔</div>
+          <h4>HR Teams</h4>
+          <p>Standardize employment contracts and identify compliance risks</p>
+        </div>
+        <div class="user-card">
+          <div class="user-emoji">🎓</div>
+          <h4>Students</h4>
+          <p>Learn legal concepts through AI-powered plain-English explanations</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="features-section" id="features">
+    <div class="container">
+      <div class="section-tag">Core Capabilities</div>
+      <h2 class="section-title">Everything You Need to Understand Any Legal Document</h2>
+      <div class="features-grid">
+        <div class="feature-card featured">
+          <div class="feature-icon-wrap blue">
+            <span>🧠</span>
+          </div>
+          <h3>LEGAL-BERT Clause Classification</h3>
+          <p>Fine-tuned LEGAL-BERT model classifies document clauses into 41 categories with F1=0.887 accuracy — outperforming all baselines including RoBERTa-Large.</p>
+          <div class="feature-metric">
+            <span class="metric-label">Accuracy (F1)</span>
+            <span class="metric-val">0.887</span>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrap red">
+            <span>⚠️</span>
+          </div>
+          <h3>4-Dimensional Risk Scoring</h3>
+          <p>Composite risk score using semantic (40%), lexical (25%), contextual (20%), and legal precedent (15%) sub-scores.</p>
+          <div class="formula-box">R(c) = 0.40·S<sub>sem</sub> + 0.25·S<sub>lex</sub> + 0.20·S<sub>ctx</sub> + 0.15·S<sub>leg</sub></div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrap green">
+            <span>💬</span>
+          </div>
+          <h3>Virtual Lawyer Chatbot</h3>
+          <p>RAG-based conversational AI (FAISS + FLAN-T5-large) answers natural-language questions about your specific uploaded document in plain English.</p>
+          <div class="feature-metric">
+            <span class="metric-label">BLEU-4 Score</span>
+            <span class="metric-val">0.743</span>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrap purple">
+            <span>📄</span>
+          </div>
+          <h3>Multi-Format Document Support</h3>
+          <p>Upload PDF, DOCX, or scanned images. Tesseract 5.0 OCR handles handwritten or scanned documents with 94.8% accuracy.</p>
+          <div class="format-tags">
+            <span class="tag">PDF</span>
+            <span class="tag">DOCX</span>
+            <span class="tag">Scanned Images</span>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrap orange">
+            <span>🔒</span>
+          </div>
+          <h3>100% Private & Local</h3>
+          <p>Runs entirely on your device — Windows 11, CPU-only, no cloud dependency, no external data transmission. Your sensitive documents stay private.</p>
+          <div class="privacy-badge">
+            <span>✓</span> Zero Cloud Uploads
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrap teal">
+            <span>📊</span>
+          </div>
+          <h3>Color-Coded Risk Reports</h3>
+          <p>Generate professional PDF reports with color-coded clause highlights, plain-English summaries, and actionable legal suggestions.</p>
+          <div class="risk-legend">
+            <span class="legend-high">HIGH</span>
+            <span class="legend-med">MEDIUM</span>
+            <span class="legend-low">LOW</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how-section" id="how-it-works">
+    <div class="container">
+      <div class="section-tag">Workflow</div>
+      <h2 class="section-title">How LexAI Analyzes Your Document</h2>
+      <div class="steps-timeline">
+        <div class="step">
+          <div class="step-num">01</div>
+          <div class="step-content">
+            <div class="step-icon">📤</div>
+            <h3>Upload Document</h3>
+            <p>Upload your legal document in PDF, DOCX, or scanned image format. Our secure parser extracts all text locally on your device.</p>
+          </div>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <div class="step-content">
+            <div class="step-icon">✂️</div>
+            <h3>Clause Segmentation</h3>
+            <p>spaCy 3.7 segments the document into individual clauses with 87.1% F1 accuracy, identifying boundaries and entities (MONEY, DATE, PARTY, JURISDICTION).</p>
+          </div>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <div class="step-content">
+            <div class="step-icon">🏷️</div>
+            <h3>AI Classification</h3>
+            <p>LEGAL-BERT classifies each clause into one of 41 categories and computes the 4-dimensional risk score using semantic, lexical, contextual, and legal sub-scores.</p>
+          </div>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step">
+          <div class="step-num">04</div>
+          <div class="step-content">
+            <div class="step-icon">📋</div>
+            <h3>Report & Chatbot</h3>
+            <p>Receive a color-coded PDF report with plain-English summaries. Use the Virtual Lawyer chatbot to ask any follow-up questions about the document.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="results-section" id="results">
+    <div class="container">
+      <div class="section-tag">Performance</div>
+      <h2 class="section-title">Validated Results on Real Legal Datasets</h2>
+      <p class="section-sub">Evaluated on CUAD benchmark (96 documents, 1,368 clauses) and a 30-participant user study</p>
+
+      <div class="results-grid">
+        <div class="result-card primary">
+          <h3>Classification Performance</h3>
+          <div class="result-table">
+            <div class="result-row header">
+              <span>Model</span>
+              <span>F1 Score</span>
+              <span>Status</span>
+            </div>
+            <div class="result-row best">
+              <span>LEGAL-BERT + Indian FT</span>
+              <span class="f1-score">0.887</span>
+              <span class="badge-our">Ours</span>
+            </div>
+            <div class="result-row">
+              <span>RoBERTa-Large</span>
+              <span>0.881</span>
+              <span class="badge-baseline">Baseline</span>
+            </div>
+            <div class="result-row">
+              <span>LEGAL-BERT Baseline</span>
+              <span>0.845</span>
+              <span class="badge-baseline">Baseline</span>
+            </div>
+            <div class="result-row">
+              <span>BERT-Base</span>
+              <span>0.792</span>
+              <span class="badge-baseline">Baseline</span>
+            </div>
+          </div>
+          <div class="improvement-note">+5.0% relative F1 improvement — no GPU required</div>
+        </div>
+
+        <div class="result-card">
+          <h3>Risk Classification</h3>
+          <div class="risk-results">
+            <div class="risk-result-item">
+              <div class="risk-label-row">
+                <span class="risk-cat high-cat">HIGH Risk</span>
+                <span class="risk-f1">F1 = 0.912</span>
+              </div>
+              <div class="risk-bar-wrap"><div class="risk-bar high-bar" style="width:91.2%"></div></div>
+            </div>
+            <div class="risk-result-item">
+              <div class="risk-label-row">
+                <span class="risk-cat med-cat">MEDIUM Risk</span>
+                <span class="risk-f1">F1 = 0.861</span>
+              </div>
+              <div class="risk-bar-wrap"><div class="risk-bar med-bar" style="width:86.1%"></div></div>
+            </div>
+            <div class="risk-result-item">
+              <div class="risk-label-row">
+                <span class="risk-cat low-cat">LOW Risk</span>
+                <span class="risk-f1">F1 = 0.876</span>
+              </div>
+              <div class="risk-bar-wrap"><div class="risk-bar low-bar" style="width:87.6%"></div></div>
+            </div>
+            <div class="macro-f1">Macro F1 = 0.883</div>
+          </div>
+        </div>
+
+        <div class="result-card">
+          <h3>System Performance</h3>
+          <div class="sys-metrics">
+            <div class="sys-metric">
+              <div class="sys-val">68s</div>
+              <div class="sys-label">10-page document</div>
+            </div>
+            <div class="sys-metric">
+              <div class="sys-val">98s</div>
+              <div class="sys-label">15-page document</div>
+            </div>
+            <div class="sys-metric">
+              <div class="sys-val">94.8%</div>
+              <div class="sys-label">OCR Accuracy</div>
+            </div>
+            <div class="sys-metric">
+              <div class="sys-val">0.743</div>
+              <div class="sys-label">Chatbot BLEU-4</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-card user-study">
+          <h3>User Study (n=30)</h3>
+          <div class="study-results">
+            <div class="study-big">
+              <span class="study-num">+58.3%</span>
+              <span class="study-desc">Comprehension improvement vs unaided reading (p&lt;0.001)</span>
+            </div>
+            <div class="study-stars">
+              <div class="stars-display">
+                <span class="star filled">★</span>
+                <span class="star filled">★</span>
+                <span class="star filled">★</span>
+                <span class="star filled">★</span>
+                <span class="star half">★</span>
+              </div>
+              <div class="stars-label">4.4 / 5.0 Mean Satisfaction</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TECHNOLOGY -->
+  <section class="tech-section" id="tech">
+    <div class="container">
+      <div class="section-tag">Technology Stack</div>
+      <h2 class="section-title">Built with Best-in-Class Open Source Tools</h2>
+      <div class="tech-grid">
+        <div class="tech-group">
+          <div class="tech-group-header">
+            <span class="tech-group-icon">🖥️</span>
+            <h3>Frontend</h3>
+          </div>
+          <div class="tech-pills">
+            <span class="pill">HTML5</span>
+            <span class="pill">CSS3</span>
+            <span class="pill">Vanilla JavaScript ES6+</span>
+            <span class="pill">Fetch API</span>
+            <span class="pill">Google Fonts (Inter)</span>
+            <span class="pill">CSS Grid & Flexbox</span>
+          </div>
+        </div>
+        <div class="tech-group">
+          <div class="tech-group-header">
+            <span class="tech-group-icon">⚙️</span>
+            <h3>Backend</h3>
+          </div>
+          <div class="tech-pills">
+            <span class="pill">Python 3.13</span>
+            <span class="pill">FastAPI 0.115</span>
+            <span class="pill">Uvicorn</span>
+            <span class="pill">SQLAlchemy 2.0</span>
+            <span class="pill">SQLite</span>
+            <span class="pill">JWT (python-jose)</span>
+            <span class="pill">bcrypt</span>
+            <span class="pill">python-multipart</span>
+            <span class="pill">aiofiles</span>
+          </div>
+        </div>
+        <div class="tech-group">
+          <div class="tech-group-header">
+            <span class="tech-group-icon">🤖</span>
+            <h3>AI / LLM</h3>
+          </div>
+          <div class="tech-pills">
+            <span class="pill">Groq API</span>
+            <span class="pill">Llama 3.3 70B Versatile</span>
+            <span class="pill">Groq Python SDK</span>
+            <span class="pill">Prompt Engineering</span>
+            <span class="pill">JSON-structured Output</span>
+          </div>
+        </div>
+        <div class="tech-group">
+          <div class="tech-group-header">
+            <span class="tech-group-icon">📂</span>
+            <h3>Document Processing</h3>
+          </div>
+          <div class="tech-pills">
+            <span class="pill">PyPDF2 3.0</span>
+            <span class="pill">python-docx 1.1</span>
+            <span class="pill">Tesseract OCR</span>
+            <span class="pill">Pillow 10</span>
+            <span class="pill">ReportLab 4.2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE -->
+  <section class="arch-section">
+    <div class="container">
+      <div class="section-tag">System Architecture</div>
+      <h2 class="section-title">Four-Layer System Architecture</h2>
+      <div class="arch-layers">
+        <div class="arch-layer layer-1">
+          <div class="layer-left">
+            <div class="layer-num">01</div>
+            <div class="layer-label">Frontend Layer</div>
+          </div>
+          <div class="layer-content">
+            <div class="layer-title">Web Application</div>
+            <div class="layer-items">
+              <span>HTML5 / CSS3 / JS UI</span>
+              <span>Document Upload</span>
+              <span>Analysis Dashboard</span>
+              <span>AI Chatbot Interface</span>
+            </div>
+          </div>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer layer-2">
+          <div class="layer-left">
+            <div class="layer-num">02</div>
+            <div class="layer-label">Backend Layer</div>
+          </div>
+          <div class="layer-content">
+            <div class="layer-title">API & Processing</div>
+            <div class="layer-items">
+              <span>FastAPI REST API</span>
+              <span>Document Parser</span>
+              <span>OCR Engine</span>
+              <span>Task Queue</span>
+            </div>
+          </div>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer layer-3">
+          <div class="layer-left">
+            <div class="layer-num">03</div>
+            <div class="layer-label">AI/ML Layer</div>
+          </div>
+          <div class="layer-content">
+            <div class="layer-title">Intelligence Engine</div>
+            <div class="layer-items">
+              <span>Groq API</span>
+              <span>Llama 3.3 70B</span>
+              <span>AI Risk Analyzer</span>
+              <span>Virtual Lawyer Chat</span>
+            </div>
+          </div>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer layer-4">
+          <div class="layer-left">
+            <div class="layer-num">04</div>
+            <div class="layer-label">Database Layer</div>
+          </div>
+          <div class="layer-content">
+            <div class="layer-title">Data Storage</div>
+            <div class="layer-items">
+              <span>SQLite / SQLAlchemy</span>
+              <span>User & Auth Data</span>
+              <span>Document Storage</span>
+              <span>Chat History</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LITERATURE -->
+  <section class="literature-section">
+    <div class="container">
+      <div class="section-tag">Research Foundation</div>
+      <h2 class="section-title">Built on Peer-Reviewed Research</h2>
+      <div class="papers-grid">
+        <div class="paper-card">
+          <div class="paper-num">01</div>
+          <div class="paper-content">
+            <h4>LEGAL-BERT: The Muppets Straight Out of Law School</h4>
+            <p class="paper-authors">Chalkidis, Fergadiotis, Malakasiotis et al. — EMNLP 2020</p>
+            <p class="paper-finding">Domain-adapted BERT on legal text; improved clause classification over general-purpose BERT.</p>
+          </div>
+        </div>
+        <div class="paper-card">
+          <div class="paper-num">02</div>
+          <div class="paper-content">
+            <h4>CUAD: Expert-Annotated NLP Dataset for Legal Contract Review</h4>
+            <p class="paper-authors">Hendrycks, Burns, Chen, Ball — NeurIPS 2021</p>
+            <p class="paper-finding">480 annotated contracts, 41 clause types; RoBERTa-Large achieves F1=0.881 on the benchmark.</p>
+          </div>
+        </div>
+        <div class="paper-card">
+          <div class="paper-num">03</div>
+          <div class="paper-content">
+            <h4>Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</h4>
+            <p class="paper-authors">Lewis, Perez, Piktus et al. — NeurIPS 2020</p>
+            <p class="paper-finding">RAG framework combines dense retrieval with generation; constrains output to retrieved context.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FUTURE WORK -->
+  <section class="future-section">
+    <div class="container">
+      <div class="section-tag">Roadmap</div>
+      <h2 class="section-title">What's Coming Next</h2>
+      <div class="future-grid">
+        <div class="future-card">
+          <div class="future-icon">☁️</div>
+          <h4>Cloud Deployment</h4>
+          <p>AWS/GCP + NVIDIA T4 GPU — reduce clause inference from ~420ms to ~15ms per clause</p>
+        </div>
+        <div class="future-card">
+          <div class="future-icon">🌍</div>
+          <h4>Multilingual Support</h4>
+          <p>Hindi, Marathi, Tamil via IndicBERT / mBERT with cross-lingual transfer learning</p>
+        </div>
+        <div class="future-card">
+          <div class="future-icon">🦙</div>
+          <h4>Larger LLM Integration</h4>
+          <p>Mistral-7B-Instruct or LLaMA-3-8B via cloud API for richer plain-English explanations</p>
+        </div>
+        <div class="future-card">
+          <div class="future-icon">🤝</div>
+          <h4>AI Clause Negotiation</h4>
+          <p>Suggest safer alternative clause language drawn from Indian legal templates</p>
+        </div>
+        <div class="future-card">
+          <div class="future-icon">⚖️</div>
+          <h4>Judicial DB Integration</h4>
+          <p>IndianKanoon / eCourts API integration for real case law references</p>
+        </div>
+        <div class="future-card">
+          <div class="future-icon">📱</div>
+          <h4>Mobile App</h4>
+          <p>React Native app with on-device ML models for Android and iOS</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div class="footer-logo">
+            <span class="logo-icon">⚖</span>
+            <span class="logo-text">Lex<span class="accent">AI</span></span>
+          </div>
+          <p>AI-Powered Virtual Law Firm &<br />Legal Risk Analyzer</p>
+        </div>
+        <div class="footer-info">
+          <h5>Project Info</h5>
+          <p>Department of Computer Science & Engineering</p>
+          <p>MITSoC, Loni Kalbhor</p>
+          <p>Guided by Prof. Bhausaheb Salve</p>
+        </div>
+        <div class="footer-tech">
+          <h5>Core Technology</h5>
+          <p>LEGAL-BERT · FLAN-T5-large</p>
+          <p>FAISS · RAG · spaCy 3.7</p>
+          <p>FastAPI · React · Next.js</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2024 LexAI — AI-Powered Virtual Law Firm. Built for academic research purposes.</p>
+        <p class="disclaimer">This tool provides AI-assisted analysis only and does not constitute legal advice. Consult a qualified legal professional for legal decisions.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script src="api.js"></script>
+  <script>
+    // If already logged in, update nav to show dashboard link
+    if (isLoggedIn()) {
+      const u = getUser();
+      document.getElementById("nav-cta-btn").textContent = "My Dashboard";
+      document.getElementById("nav-cta-btn").href = "dashboard.html";
+      document.getElementById("hero-cta").textContent = "Go to Dashboard";
+      document.getElementById("hero-cta").href = "dashboard.html";
+    }
+  </script>
+</body>
+</html>

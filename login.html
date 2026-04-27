@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexAI — Login / Register</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app-style.css" />
+  <style>
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--dark); }
+    .auth-wrap {
+      width: 100%; max-width: 440px; padding: 24px;
+    }
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .auth-logo .logo { font-size: 2rem; font-weight: 900; color: var(--text); }
+    .auth-logo .logo .accent { color: var(--primary); }
+    .auth-logo .logo-icon { font-size: 2rem; margin-right: 8px; }
+    .auth-logo p { font-size: 0.88rem; color: var(--text-muted); margin-top: 8px; }
+
+    .auth-tabs {
+      display: flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 24px;
+    }
+    .auth-tab {
+      flex: 1;
+      padding: 9px;
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: 9px;
+      transition: all 0.15s;
+    }
+    .auth-tab.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+    }
+    .auth-card h2 { font-size: 1.2rem; font-weight: 800; margin-bottom: 6px; color: var(--text); }
+    .auth-card .subtitle { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 24px; }
+
+    .auth-btn {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 13px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-top: 8px;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .auth-btn:hover { background: var(--primary-dark); }
+    .auth-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .error-box {
+      background: rgba(255,77,77,0.1);
+      border: 1px solid rgba(255,77,77,0.3);
+      color: #ff8080;
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .auth-footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .auth-footer a { color: #6fa3ff; }
+    .divider { text-align: center; color: var(--text-dim); font-size: 0.8rem; margin: 20px 0; position: relative; }
+    .divider::before, .divider::after {
+      content: '';
+      position: absolute;
+      top: 50%; width: 40%;
+      height: 1px;
+      background: var(--border);
+    }
+    .divider::before { left: 0; }
+    .divider::after { right: 0; }
+  </style>
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth-logo">
+      <div class="logo"><span class="logo-icon">⚖</span>Lex<span class="accent">AI</span></div>
+      <p>AI-Powered Virtual Law Firm & Legal Risk Analyzer</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Sign In</button>
+      <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Create Account</button>
+    </div>
+
+    <div class="auth-card">
+      <!-- Login -->
+      <div id="login-form">
+        <h2>Welcome back</h2>
+        <p class="subtitle">Sign in to your LexAI account</p>
+        <div class="error-box" id="login-error"></div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" id="login-email" class="form-input" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="login-password" class="form-input" placeholder="••••••••" />
+        </div>
+        <button class="auth-btn" id="login-btn" onclick="doLogin()">
+          Sign In
+        </button>
+      </div>
+
+      <!-- Register -->
+      <div id="register-form" style="display:none">
+        <h2>Create account</h2>
+        <p class="subtitle">Start analyzing legal documents for free</p>
+        <div class="error-box" id="register-error"></div>
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" id="reg-name" class="form-input" placeholder="Your name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" id="reg-email" class="form-input" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="reg-password" class="form-input" placeholder="Min 6 characters" />
+        </div>
+        <button class="auth-btn" id="reg-btn" onclick="doRegister()">
+          Create Account
+        </button>
+      </div>
+    </div>
+
+    <div class="auth-footer">
+      <a href="/">← Back to home</a>
+    </div>
+  </div>
+
+  <script src="api.js"></script>
+  <script>
+    // Redirect if already logged in
+    if (isLoggedIn()) window.location.href = "/dashboard.html";
+
+    function switchTab(tab) {
+      document.getElementById("login-form").style.display = tab === "login" ? "block" : "none";
+      document.getElementById("register-form").style.display = tab === "register" ? "block" : "none";
+      document.getElementById("tab-login").classList.toggle("active", tab === "login");
+      document.getElementById("tab-register").classList.toggle("active", tab === "register");
+    }
+
+    function setLoading(btnId, loading) {
+      const btn = document.getElementById(btnId);
+      btn.disabled = loading;
+      btn.innerHTML = loading ? '<span class="spinner"></span> Please wait...' : btn.dataset.text;
+    }
+
+    document.getElementById("login-btn").dataset.text = "Sign In";
+    document.getElementById("reg-btn").dataset.text = "Create Account";
+
+    // Enter key support
+    ["login-email", "login-password"].forEach(id => {
+      document.getElementById(id).addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+    });
+    ["reg-name", "reg-email", "reg-password"].forEach(id => {
+      document.getElementById(id).addEventListener("keydown", e => { if (e.key === "Enter") doRegister(); });
+    });
+
+    async function doLogin() {
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+      const errEl = document.getElementById("login-error");
+      errEl.style.display = "none";
+
+      if (!email || !password) { errEl.textContent = "Please fill in all fields."; errEl.style.display = "block"; return; }
+
+      setLoading("login-btn", true);
+      try {
+        const data = await apiCall("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password })
+        });
+        localStorage.setItem("lexai_token", data.token);
+        localStorage.setItem("lexai_user", JSON.stringify(data.user));
+        window.location.href = "/dashboard.html";
+      } catch (e) {
+        errEl.textContent = e.message;
+        errEl.style.display = "block";
+        setLoading("login-btn", false);
+      }
+    }
+
+    async function doRegister() {
+      const name = document.getElementById("reg-name").value.trim();
+      const email = document.getElementById("reg-email").value.trim();
+      const password = document.getElementById("reg-password").value;
+      const errEl = document.getElementById("register-error");
+      errEl.style.display = "none";
+
+      if (!name || !email || !password) { errEl.textContent = "Please fill in all fields."; errEl.style.display = "block"; return; }
+      if (password.length < 6) { errEl.textContent = "Password must be at least 6 characters."; errEl.style.display = "block"; return; }
+
+      setLoading("reg-btn", true);
+      try {
+        const data = await apiCall("/auth/register", {
+          method: "POST",
+          body: JSON.stringify({ name, email, password })
+        });
+        localStorage.setItem("lexai_token", data.token);
+        localStorage.setItem("lexai_user", JSON.stringify(data.user));
+        window.location.href = "/dashboard.html";
+      } catch (e) {
+        errEl.textContent = e.message;
+        errEl.style.display = "block";
+        setLoading("reg-btn", false);
+      }
+    }
+  </script>
+</body>
+</html>

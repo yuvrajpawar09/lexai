@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexAI — Contract Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app-style.css" />
+  <style>
+    .wizard-steps {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 32px;
+    }
+    .wizard-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+    .step-num {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.07);
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; font-weight: 800;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: all 0.25s;
+    }
+    .step-label { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); transition: color 0.25s; }
+    .wizard-step.active .step-num { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .wizard-step.active .step-label { color: var(--text); }
+    .wizard-step.done .step-num { background: var(--low); border-color: var(--low); color: #fff; }
+    .wizard-connector {
+      flex: 1;
+      height: 2px;
+      background: var(--border);
+      margin: 0 12px;
+      max-width: 60px;
+    }
+
+    /* Contract type grid */
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .type-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 18px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .type-card:hover { border-color: rgba(26,86,255,0.4); background: rgba(26,86,255,0.05); }
+    .type-card.selected { border-color: var(--primary); background: rgba(26,86,255,0.1); }
+    .type-card .type-icon { font-size: 2rem; margin-bottom: 10px; }
+    .type-card .type-name { font-size: 0.88rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .type-card .type-desc { font-size: 0.75rem; color: var(--text-muted); line-height: 1.45; }
+
+    /* Form sections */
+    .form-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .form-section h3 {
+      font-size: 0.9rem; font-weight: 700; margin-bottom: 18px;
+      color: var(--text); display: flex; align-items: center; gap: 8px;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+    .form-group input, .form-group select, .form-group textarea {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      transition: border-color 0.15s;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none; border-color: var(--primary);
+    }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .form-group select option { background: #131929; }
+
+    /* Preview */
+    .contract-preview {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 32px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.8;
+      white-space: pre-wrap;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+
+    .generating-state {
+      text-align: center;
+      padding: 60px 20px;
+    }
+    .generating-anim {
+      font-size: 3.5rem;
+      animation: spin 2s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .action-bar {
+      display: flex; gap: 12px; justify-content: flex-end;
+      margin-top: 20px;
+    }
+
+    .step-panel { display: none; }
+    .step-panel.active { display: block; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><span class="logo-icon">⚖</span>Lex<span class="accent">AI</span></div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" href="dashboard.html"><span class="nav-icon">📁</span> My Documents</a>
+      <a class="nav-item active" href="generate.html"><span class="nav-icon">✨</span> Contract Generator</a>
+      <a class="nav-item" href="compare.html"><span class="nav-icon">⚖️</span> Compare Documents</a>
+      <a class="nav-item" href="index.html"><span class="nav-icon">🏠</span> Home</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="user-info">
+        <div class="user-avatar" id="user-avatar">U</div>
+        <div>
+          <div class="user-name" id="user-name">Loading...</div>
+          <div class="user-email" id="user-email"></div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="logout()">Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">✨ AI Contract Generator</div>
+        <div class="topbar-subtitle">Generate a complete, legally-sound Indian contract in seconds</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+      <!-- Wizard Steps -->
+      <div class="wizard-steps">
+        <div class="wizard-step active" id="ws-1">
+          <div class="step-num">1</div>
+          <div class="step-label">Contract Type</div>
+        </div>
+        <div class="wizard-connector"></div>
+        <div class="wizard-step" id="ws-2">
+          <div class="step-num">2</div>
+          <div class="step-label">Party Details</div>
+        </div>
+        <div class="wizard-connector"></div>
+        <div class="wizard-step" id="ws-3">
+          <div class="step-num">3</div>
+          <div class="step-label">Key Terms</div>
+        </div>
+        <div class="wizard-connector"></div>
+        <div class="wizard-step" id="ws-4">
+          <div class="step-num">4</div>
+          <div class="step-label">Generated Contract</div>
+        </div>
+      </div>
+
+      <!-- Step 1: Contract Type -->
+      <div class="step-panel active" id="step-1">
+        <h3 style="font-size:1rem;font-weight:700;margin-bottom:16px">What type of contract do you need?</h3>
+        <div class="type-grid">
+          <div class="type-card" onclick="selectType('Employment Agreement', this)">
+            <div class="type-icon">👔</div>
+            <div class="type-name">Employment Agreement</div>
+            <div class="type-desc">Hire employees with clear terms and conditions</div>
+          </div>
+          <div class="type-card" onclick="selectType('Non-Disclosure Agreement', this)">
+            <div class="type-icon">🔒</div>
+            <div class="type-name">NDA</div>
+            <div class="type-desc">Protect confidential business information</div>
+          </div>
+          <div class="type-card" onclick="selectType('Freelance Service Agreement', this)">
+            <div class="type-icon">💼</div>
+            <div class="type-name">Freelance Agreement</div>
+            <div class="type-desc">Engage freelancers for specific projects</div>
+          </div>
+          <div class="type-card" onclick="selectType('Service Contract', this)">
+            <div class="type-icon">🤝</div>
+            <div class="type-name">Service Contract</div>
+            <div class="type-desc">Define deliverables between businesses</div>
+          </div>
+          <div class="type-card" onclick="selectType('Rental / Lease Agreement', this)">
+            <div class="type-icon">🏠</div>
+            <div class="type-name">Rental Agreement</div>
+            <div class="type-desc">Residential or commercial property leasing</div>
+          </div>
+          <div class="type-card" onclick="selectType('Partnership Agreement', this)">
+            <div class="type-icon">🏢</div>
+            <div class="type-name">Partnership Agreement</div>
+            <div class="type-desc">Formalize a business partnership</div>
+          </div>
+          <div class="type-card" onclick="selectType('Vendor Agreement', this)">
+            <div class="type-icon">📦</div>
+            <div class="type-name">Vendor Agreement</div>
+            <div class="type-desc">Supply of goods and vendor terms</div>
+          </div>
+          <div class="type-card" onclick="selectType('Consulting Agreement', this)">
+            <div class="type-icon">📊</div>
+            <div class="type-name">Consulting Agreement</div>
+            <div class="type-desc">Engage expert consultants for your business</div>
+          </div>
+        </div>
+        <div class="action-bar">
+          <button class="btn-primary" id="step1-next" onclick="goStep(2)" disabled>Next: Party Details →</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Party Details -->
+      <div class="step-panel" id="step-2">
+        <div class="form-section">
+          <h3>👤 Party A (First Party / Employer / Owner)</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Full Name / Company Name</label>
+              <input type="text" id="party_a_name" placeholder="e.g. Rahul Sharma / ABC Pvt. Ltd." />
+            </div>
+            <div class="form-group">
+              <label>Address</label>
+              <input type="text" id="party_a_address" placeholder="e.g. 123, MG Road, Pune, Maharashtra" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="party_a_email" placeholder="party.a@example.com" />
+            </div>
+            <div class="form-group">
+              <label>Phone</label>
+              <input type="text" id="party_a_phone" placeholder="+91 98765 43210" />
+            </div>
+          </div>
+        </div>
+        <div class="form-section">
+          <h3>👤 Party B (Second Party / Employee / Tenant)</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Full Name / Company Name</label>
+              <input type="text" id="party_b_name" placeholder="e.g. Priya Patel / XYZ Consulting" />
+            </div>
+            <div class="form-group">
+              <label>Address</label>
+              <input type="text" id="party_b_address" placeholder="e.g. 456, FC Road, Mumbai, Maharashtra" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="party_b_email" placeholder="party.b@example.com" />
+            </div>
+            <div class="form-group">
+              <label>Phone</label>
+              <input type="text" id="party_b_phone" placeholder="+91 87654 32109" />
+            </div>
+          </div>
+        </div>
+        <div class="action-bar">
+          <button class="btn-secondary" onclick="goStep(1)">← Back</button>
+          <button class="btn-primary" onclick="goStep(3)">Next: Key Terms →</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Key Terms -->
+      <div class="step-panel" id="step-3">
+        <div class="form-section">
+          <h3>📋 Contract Terms</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Commencement Date</label>
+              <input type="date" id="start_date" />
+            </div>
+            <div class="form-group">
+              <label>Duration / End Date</label>
+              <input type="text" id="duration" placeholder="e.g. 1 year / 31 December 2025" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Compensation / Rent Amount</label>
+              <input type="text" id="payment_amount" placeholder="e.g. ₹50,000/month / ₹15,00,000 per year" />
+            </div>
+            <div class="form-group">
+              <label>Payment Schedule</label>
+              <input type="text" id="payment_schedule" placeholder="e.g. Monthly on the 1st / Quarterly" />
+            </div>
+          </div>
+          <div id="dynamic-fields"></div>
+          <div class="form-group">
+            <label>Notice Period for Termination</label>
+            <input type="text" id="notice_period" placeholder="e.g. 30 days / 2 months" />
+          </div>
+          <div class="form-group">
+            <label>Governing State (for jurisdiction)</label>
+            <select id="governing_state">
+              <option value="Maharashtra">Maharashtra</option>
+              <option value="Delhi">Delhi</option>
+              <option value="Karnataka">Karnataka</option>
+              <option value="Tamil Nadu">Tamil Nadu</option>
+              <option value="Telangana">Telangana</option>
+              <option value="Gujarat">Gujarat</option>
+              <option value="Rajasthan">Rajasthan</option>
+              <option value="West Bengal">West Bengal</option>
+              <option value="Uttar Pradesh">Uttar Pradesh</option>
+              <option value="Punjab">Punjab</option>
+              <option value="Haryana">Haryana</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Additional Terms / Special Clauses (optional)</label>
+            <textarea id="additional_terms" placeholder="Any special terms, conditions, or clauses you want included..."></textarea>
+          </div>
+        </div>
+        <div class="action-bar">
+          <button class="btn-secondary" onclick="goStep(2)">← Back</button>
+          <button class="btn-primary" id="generate-btn" onclick="generateContract()">✨ Generate Contract</button>
+        </div>
+      </div>
+
+      <!-- Step 4: Result -->
+      <div class="step-panel" id="step-4">
+        <div id="generating-state" class="generating-state" style="display:none">
+          <div class="generating-anim">⚙️</div>
+          <h3 style="font-size:1.1rem;font-weight:700;margin:16px 0 8px">AI is Drafting Your Contract</h3>
+          <p style="font-size:0.88rem;color:var(--text-muted)">Generating a complete, legally-sound contract under Indian law...</p>
+          <p style="font-size:0.8rem;color:var(--text-dim);margin-top:8px">This takes 15-30 seconds</p>
+        </div>
+        <div id="result-state" style="display:none">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+            <div>
+              <h3 style="font-size:1rem;font-weight:800;color:var(--text)">✅ Contract Generated</h3>
+              <p style="font-size:0.82rem;color:var(--text-muted);margin-top:4px" id="contract-meta"></p>
+            </div>
+            <div style="display:flex;gap:10px">
+              <button class="btn-secondary" onclick="copyContract()">📋 Copy</button>
+              <button class="btn-primary" onclick="downloadContract()">⬇ Download .txt</button>
+              <button class="btn-secondary" onclick="goStep(1)">+ New Contract</button>
+            </div>
+          </div>
+          <div class="contract-preview" id="contract-output"></div>
+          <div style="margin-top:16px;padding:14px;background:rgba(26,86,255,0.06);border:1px solid rgba(26,86,255,0.2);border-radius:10px">
+            <p style="font-size:0.82rem;color:#6fa3ff;margin:0">
+              ⚠️ <strong>Disclaimer:</strong> This contract is AI-generated for informational purposes only.
+              Please have a qualified legal professional review it before signing.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="api.js"></script>
+<script>
+  requireAuth();
+  const user = getUser();
+  if (user) {
+    document.getElementById("user-name").textContent = user.name;
+    document.getElementById("user-email").textContent = user.email;
+    document.getElementById("user-avatar").textContent = user.name.charAt(0).toUpperCase();
+  }
+
+  let selectedType = "";
+  let generatedText = "";
+  let currentStep = 1;
+
+  const dynamicFields = {
+    "Employment Agreement": `
+      <div class="form-row">
+        <div class="form-group"><label>Job Title / Designation</label><input type="text" id="df_1" placeholder="e.g. Software Engineer, Manager" /></div>
+        <div class="form-group"><label>Department</label><input type="text" id="df_2" placeholder="e.g. Engineering, Sales" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Probation Period</label><input type="text" id="df_3" placeholder="e.g. 3 months" /></div>
+        <div class="form-group"><label>Non-Compete Duration (after leaving)</label><input type="text" id="df_4" placeholder="e.g. 1 year" /></div>
+      </div>`,
+    "Non-Disclosure Agreement": `
+      <div class="form-row">
+        <div class="form-group"><label>Nature of Confidential Information</label><input type="text" id="df_1" placeholder="e.g. Business plans, trade secrets, client data" /></div>
+        <div class="form-group"><label>Purpose of Disclosure</label><input type="text" id="df_2" placeholder="e.g. Evaluating a potential partnership" /></div>
+      </div>`,
+    "Rental / Lease Agreement": `
+      <div class="form-row">
+        <div class="form-group"><label>Property Address</label><input type="text" id="df_1" placeholder="Full address of the property" /></div>
+        <div class="form-group"><label>Security Deposit</label><input type="text" id="df_2" placeholder="e.g. ₹2,00,000" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Property Type</label><select id="df_3"><option>Residential Flat</option><option>Commercial Office</option><option>Shop</option><option>Warehouse</option></select></div>
+        <div class="form-group"><label>Maintenance Responsibility</label><input type="text" id="df_4" placeholder="e.g. Minor repairs by tenant, major by landlord" /></div>
+      </div>`,
+    "Partnership Agreement": `
+      <div class="form-row">
+        <div class="form-group"><label>Business Name</label><input type="text" id="df_1" placeholder="Name of the partnership firm" /></div>
+        <div class="form-group"><label>Business Activity</label><input type="text" id="df_2" placeholder="e.g. Software development, retail trading" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Profit Sharing Ratio</label><input type="text" id="df_3" placeholder="e.g. 50:50 / 60:40" /></div>
+        <div class="form-group"><label>Capital Contribution (each party)</label><input type="text" id="df_4" placeholder="e.g. ₹5,00,000 each" /></div>
+      </div>`
+  };
+
+  function selectType(type, el) {
+    document.querySelectorAll(".type-card").forEach(c => c.classList.remove("selected"));
+    el.classList.add("selected");
+    selectedType = type;
+    document.getElementById("step1-next").disabled = false;
+  }
+
+  function goStep(n) {
+    document.getElementById(`step-${currentStep}`).classList.remove("active");
+    document.querySelectorAll(".wizard-step").forEach((ws, i) => {
+      ws.classList.remove("active", "done");
+      if (i + 1 < n) ws.classList.add("done");
+      if (i + 1 === n) ws.classList.add("active");
+    });
+    currentStep = n;
+    document.getElementById(`step-${n}`).classList.add("active");
+    if (n === 3) loadDynamicFields();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function loadDynamicFields() {
+    const container = document.getElementById("dynamic-fields");
+    container.innerHTML = dynamicFields[selectedType] || "";
+  }
+
+  function getDetails() {
+    const details = {};
+    const fields = {
+      start_date: "Commencement Date",
+      duration: "Duration",
+      payment_amount: "Compensation/Rent",
+      payment_schedule: "Payment Schedule",
+      notice_period: "Notice Period",
+      governing_state: "Governing State",
+      additional_terms: "Additional Terms",
+      party_a_address: "Party A Address",
+      party_a_email: "Party A Email",
+      party_a_phone: "Party A Phone",
+      party_b_address: "Party B Address",
+      party_b_email: "Party B Email",
+      party_b_phone: "Party B Phone",
+    };
+    for (const [id, label] of Object.entries(fields)) {
+      const el = document.getElementById(id);
+      if (el && el.value) details[label] = el.value;
+    }
+    for (let i = 1; i <= 4; i++) {
+      const el = document.getElementById(`df_${i}`);
+      if (el && el.value) {
+        const lbl = el.previousElementSibling?.textContent || `Extra Field ${i}`;
+        details[lbl] = el.value;
+      }
+    }
+    return details;
+  }
+
+  async function generateContract() {
+    const partyA = document.getElementById("party_a_name").value.trim();
+    const partyB = document.getElementById("party_b_name").value.trim();
+    if (!partyA || !partyB) {
+      showToast("Please fill in both party names", "error");
+      goStep(2);
+      return;
+    }
+
+    goStep(4);
+    document.getElementById("generating-state").style.display = "block";
+    document.getElementById("result-state").style.display = "none";
+
+    try {
+      const data = await apiCall("/generate-contract", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contract_type: selectedType,
+          party_a: partyA,
+          party_b: partyB,
+          details: getDetails()
+        })
+      });
+      generatedText = data.contract || data;
+      document.getElementById("generating-state").style.display = "none";
+      document.getElementById("result-state").style.display = "block";
+      document.getElementById("contract-output").textContent = generatedText;
+      document.getElementById("contract-meta").textContent =
+        `${selectedType} · ${partyA} & ${partyB} · Generated by LexAI`;
+      document.querySelectorAll(".wizard-step").forEach(ws => {
+        ws.classList.remove("active");
+        ws.classList.add("done");
+      });
+      document.getElementById("ws-4").classList.remove("done");
+      document.getElementById("ws-4").classList.add("active");
+    } catch (e) {
+      document.getElementById("generating-state").style.display = "none";
+      document.getElementById("result-state").style.display = "block";
+      document.getElementById("contract-output").textContent = "Error: " + e.message;
+      showToast("Failed to generate contract: " + e.message, "error");
+    }
+  }
+
+  function copyContract() {
+    navigator.clipboard.writeText(generatedText).then(() => showToast("Copied to clipboard!", "success"));
+  }
+
+  function downloadContract() {
+    const blob = new Blob([generatedText], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const safeType = selectedType.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+    a.download = `${safeType}_lexai.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Contract downloaded!", "success");
+  }
+</script>
+</body>
+</html>

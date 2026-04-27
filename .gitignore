@@ -1,0 +1,30 @@
+# Environment variables (API keys, passwords - DO NOT COMMIT)
+backend/.env
+.env
+
+# Database
+backend/*.db
+*.db
+
+# Python cache
+__pycache__/
+backend/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Logs
+backend/server.log
+*.log
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Setup scripts (contain secrets)
+setup_github.sh

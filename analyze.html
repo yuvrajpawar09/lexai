@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexAI — Analysis Report</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app-style.css" />
+  <style>
+    /* Score gauge */
+    .score-section {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 24px;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+    }
+    .gauge-wrap { text-align: center; }
+    .gauge-svg { display: block; }
+    .gauge-score { font-size: 2.2rem; font-weight: 900; }
+    .gauge-label { font-size: 0.75rem; color: var(--text-muted); }
+
+    .doc-info h2 { font-size: 1.2rem; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+    .doc-info .doc-type-tag {
+      display: inline-block;
+      background: rgba(26,86,255,0.12);
+      color: #6fa3ff;
+      border: 1px solid rgba(26,86,255,0.25);
+      padding: 3px 10px;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .doc-info .summary-text { font-size: 0.88rem; color: var(--text-muted); line-height: 1.7; }
+
+    .score-right { text-align: center; }
+    .score-level { font-size: 1.8rem; font-weight: 900; margin-bottom: 4px; }
+    .score-level.HIGH { color: var(--high); }
+    .score-level.MEDIUM { color: var(--med); }
+    .score-level.LOW { color: var(--low); }
+
+    /* Insights grid */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .insight-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .insight-card h3 { font-size: 0.9rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .insight-list { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .insight-list li { display: flex; gap: 10px; font-size: 0.84rem; color: var(--text-muted); line-height: 1.55; }
+    .insight-list li .icon { flex-shrink: 0; font-size: 0.9rem; }
+
+    /* Party analysis */
+    .party-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+    .party-card h3 { font-size: 0.9rem; font-weight: 700; margin-bottom: 14px; }
+    .parties-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .party-tag { background: rgba(26,86,255,0.12); border: 1px solid rgba(26,86,255,0.25); color: #6fa3ff; padding: 5px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; }
+    .party-favors { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
+
+    /* Clauses */
+    .clauses-section { margin-bottom: 24px; }
+    .clauses-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .clauses-filter { display: flex; gap: 8px; }
+    .filter-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text-muted); padding: 6px 14px; border-radius: 8px;
+      font-size: 0.78rem; font-weight: 600; transition: all 0.15s;
+    }
+    .filter-btn.active { background: rgba(26,86,255,0.15); border-color: rgba(26,86,255,0.3); color: #6fa3ff; }
+    .filter-btn.HIGH.active { background: rgba(255,77,77,0.12); border-color: rgba(255,77,77,0.3); color: #ff8080; }
+    .filter-btn.MEDIUM.active { background: rgba(255,170,0,0.12); border-color: rgba(255,170,0,0.3); color: #ffcc44; }
+    .filter-btn.LOW.active { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.3); color: #4ade80; }
+
+    .clause-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .clause-card:hover { border-color: rgba(255,255,255,0.15); }
+    .clause-card.HIGH { border-left: 3px solid var(--high); }
+    .clause-card.MEDIUM { border-left: 3px solid var(--med); }
+    .clause-card.LOW { border-left: 3px solid var(--low); }
+    .clause-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px 20px; cursor: pointer;
+      user-select: none;
+    }
+    .clause-header:hover { background: rgba(255,255,255,0.02); }
+    .clause-num { font-size: 0.72rem; color: var(--text-dim); font-weight: 700; min-width: 24px; }
+    .clause-title { flex: 1; font-size: 0.9rem; font-weight: 700; color: var(--text); }
+    .clause-score-pill {
+      font-size: 0.72rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 100px;
+      background: rgba(255,255,255,0.06);
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+    .clause-chevron { color: var(--text-dim); font-size: 0.7rem; transition: transform 0.2s; }
+    .clause-body {
+      padding: 0 20px 18px;
+      display: none;
+      border-top: 1px solid var(--border);
+    }
+    .clause-body.open { display: block; padding-top: 16px; }
+    .clause-section { margin-bottom: 14px; }
+    .clause-section-label { font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); font-weight: 700; margin-bottom: 6px; }
+    .clause-section-text { font-size: 0.84rem; color: var(--text-muted); line-height: 1.65; }
+    .original-text {
+      background: rgba(255,255,255,0.04);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.8rem;
+      font-family: 'Courier New', monospace;
+      color: var(--text-muted);
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+    .recommendation-box {
+      background: rgba(26,86,255,0.06);
+      border: 1px solid rgba(26,86,255,0.2);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.84rem;
+      color: #6fa3ff;
+      line-height: 1.6;
+    }
+    .risk-reason-box {
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* Action buttons bar */
+    .ai-actions-bar {
+      display: flex; gap: 12px; flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      align-items: center;
+    }
+    .ai-actions-bar .bar-title {
+      font-size: 0.82rem; font-weight: 700; color: var(--text-muted);
+      margin-right: 8px; flex-shrink: 0;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.72);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; padding: 20px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal-box {
+      background: #131929;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px;
+      max-width: 800px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      transform: translateY(20px);
+      transition: transform 0.2s;
+    }
+    .modal-overlay.open .modal-box { transform: translateY(0); }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .modal-header h2 { font-size: 1.05rem; font-weight: 800; }
+    .modal-close {
+      background: rgba(255,255,255,0.07); border: none;
+      color: var(--text); width: 32px; height: 32px; border-radius: 50%;
+      cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.12); }
+
+    /* Rewrite cards */
+    .rewrite-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .rewrite-card-title {
+      font-size: 0.88rem; font-weight: 700; margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .compare-cols {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    }
+    .compare-col-label {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 6px;
+    }
+    .compare-text {
+      font-size: 0.81rem; line-height: 1.65; color: var(--text-muted);
+      background: rgba(255,255,255,0.04);
+      border-radius: 8px; padding: 12px;
+    }
+    .compare-text.new-text { background: rgba(34,197,94,0.06); border: 1px solid rgba(34,197,94,0.2); color: #a7f3d0; }
+    .negotiation-point {
+      margin-top: 12px; padding: 10px 14px;
+      background: rgba(26,86,255,0.08);
+      border: 1px solid rgba(26,86,255,0.2);
+      border-radius: 8px;
+      font-size: 0.82rem; color: #6fa3ff; line-height: 1.55;
+    }
+
+    /* Letter preview */
+    .letter-preview {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 32px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      line-height: 1.8;
+      white-space: pre-wrap;
+    }
+
+    /* Loading state */
+    .analysis-loading {
+      text-align: center;
+      padding: 80px 20px;
+    }
+    .analyzing-anim {
+      font-size: 3rem; margin-bottom: 16px;
+      animation: rotate 3s linear infinite;
+    }
+    @keyframes rotate { to { transform: rotate(360deg); } }
+    .analyzing-progress { display: flex; flex-direction: column; gap: 8px; max-width: 400px; margin: 20px auto 0; }
+    .analyzing-step { font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
+    .step-check { color: var(--low); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><span class="logo-icon">⚖</span>Lex<span class="accent">AI</span></div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" href="dashboard.html"><span class="nav-icon">📁</span> My Documents</a>
+      <a class="nav-item active" href="#"><span class="nav-icon">📊</span> Analysis Report</a>
+      <a class="nav-item" href="#" id="chat-link"><span class="nav-icon">💬</span> Chat with Doc</a>
+      <a class="nav-item" href="generate.html"><span class="nav-icon">✨</span> Contract Generator</a>
+      <a class="nav-item" href="compare.html"><span class="nav-icon">⚖️</span> Compare Documents</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="user-info">
+        <div class="user-avatar" id="user-avatar">U</div>
+        <div>
+          <div class="user-name" id="user-name">Loading...</div>
+          <div class="user-email" id="user-email"></div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="logout()">Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">Analysis Report</div>
+        <div class="topbar-subtitle" id="topbar-subtitle">AI-powered legal risk analysis</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a href="#" id="chat-btn" class="btn-secondary" style="text-decoration:none">💬 Chat with AI Lawyer</a>
+        <button class="btn-secondary" id="rewrite-btn" onclick="openRewriteModal()" disabled>✍️ Rewrite Risky Clauses</button>
+        <button class="btn-secondary" id="letter-btn" onclick="openLetterModal()" disabled>📝 Negotiation Letter</button>
+        <button class="btn-primary" id="report-btn" onclick="downloadReport()" disabled>⬇ Download PDF Report</button>
+      </div>
+    </div>
+
+    <div class="page-content" id="page-content">
+      <div class="analysis-loading" id="loading-state">
+        <div class="analyzing-anim">⚙️</div>
+        <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:8px">Loading Analysis...</h3>
+        <p style="font-size:0.88rem;color:var(--text-muted)">Please wait</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Rewrite Modal -->
+<div class="modal-overlay" id="rewrite-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>✍️ Rewrite Risky Clauses</h2>
+      <button class="modal-close" onclick="closeModal('rewrite-modal')">✕</button>
+    </div>
+    <div id="rewrite-content">
+      <div style="text-align:center;padding:40px 20px">
+        <div style="font-size:2.5rem;animation:rotate 2s linear infinite;display:inline-block">⚙️</div>
+        <p style="margin-top:12px;color:var(--text-muted);font-size:0.88rem">AI is rewriting risky clauses to be fair and balanced...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Negotiation Letter Modal -->
+<div class="modal-overlay" id="letter-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>📝 Negotiation Letter</h2>
+      <button class="modal-close" onclick="closeModal('letter-modal')">✕</button>
+    </div>
+    <div id="letter-content">
+      <div style="text-align:center;padding:40px 20px">
+        <div style="font-size:2.5rem;animation:rotate 2s linear infinite;display:inline-block">⚙️</div>
+        <p style="margin-top:12px;color:var(--text-muted);font-size:0.88rem">AI lawyer is drafting your negotiation letter...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="api.js"></script>
+<script>
+  requireAuth();
+  const user = getUser();
+  if (user) {
+    document.getElementById("user-name").textContent = user.name;
+    document.getElementById("user-email").textContent = user.email;
+    document.getElementById("user-avatar").textContent = user.name.charAt(0).toUpperCase();
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const docId = params.get("id");
+  if (!docId) window.location.href = "/dashboard.html";
+
+  document.getElementById("chat-link").href = `chat.html?id=${docId}`;
+  document.getElementById("chat-btn").href = `chat.html?id=${docId}`;
+
+  let pollTimer = null;
+  let currentDoc = null;
+
+  function scoreColor(score) {
+    if (score >= 70) return "#ff4d4d";
+    if (score >= 40) return "#ffaa00";
+    return "#22c55e";
+  }
+
+  function buildGaugeSVG(score, color) {
+    const r = 54, cx = 60, cy = 60;
+    const circ = 2 * Math.PI * r;
+    const offset = circ - (score / 100) * circ;
+    return `<svg class="gauge-svg" width="120" height="120" viewBox="0 0 120 120">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="10"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="10"
+        stroke-dasharray="${circ}" stroke-dashoffset="${offset}"
+        stroke-linecap="round" style="transition:stroke-dashoffset 1s ease;transform:rotate(-90deg);transform-origin:${cx}px ${cy}px"/>
+      <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="${color}" font-size="20" font-weight="900" font-family="Inter,sans-serif">${score}</text>
+      <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#8892b0" font-size="9" font-family="Inter,sans-serif">RISK SCORE</text>
+    </svg>`;
+  }
+
+  function renderAnalysisPage(doc) {
+    const a = doc.analysis;
+    const score = Math.round(a.overall_risk_score);
+    const color = scoreColor(score);
+
+    document.getElementById("topbar-title").textContent = doc.filename;
+    document.getElementById("topbar-subtitle").textContent = `${a.document_type} · Analyzed ${fmtDateTime(a.created_at)}`;
+    document.getElementById("report-btn").disabled = false;
+    document.getElementById("rewrite-btn").disabled = false;
+    document.getElementById("letter-btn").disabled = false;
+
+    let partySectionHtml = "";
+    if (a.party_analysis && (a.party_analysis.parties?.length || a.party_analysis.favors)) {
+      const parties = (a.party_analysis.parties || []).map(p => `<span class="party-tag">${p}</span>`).join("");
+      partySectionHtml = `
+        <div class="party-card">
+          <h3>⚖️ Parties Involved</h3>
+          <div class="parties-row">${parties}</div>
+          <div class="party-favors">${a.party_analysis.favors || ""}</div>
+        </div>`;
+    }
+
+    const risksHtml = (a.key_risks || []).map(r =>
+      `<li><span class="icon">⚠️</span><span>${r}</span></li>`
+    ).join("");
+
+    const recsHtml = (a.recommendations || []).map(r =>
+      `<li><span class="icon">✅</span><span>${r}</span></li>`
+    ).join("");
+
+    const clausesHtml = (a.clauses || []).map(c => `
+      <div class="clause-card ${c.risk_level}" id="clause-${c.id}">
+        <div class="clause-header" onclick="toggleClause(${c.id})">
+          <span class="clause-num">#${c.id}</span>
+          <span class="clause-title">${c.title}</span>
+          <span class="clause-score-pill">${c.risk_score}/100</span>
+          <span class="risk-badge risk-${c.risk_level}">${c.risk_level}</span>
+          <span class="clause-chevron" id="chevron-${c.id}">▼</span>
+        </div>
+        <div class="clause-body" id="body-${c.id}">
+          <div class="clause-section">
+            <div class="clause-section-label">Plain English Explanation</div>
+            <div class="clause-section-text">${c.explanation}</div>
+          </div>
+          ${c.risk_reason ? `<div class="clause-section">
+            <div class="clause-section-label">Why This Is Risky</div>
+            <div class="risk-reason-box">${c.risk_reason}</div>
+          </div>` : ""}
+          ${c.recommendation ? `<div class="clause-section">
+            <div class="clause-section-label">What You Should Do</div>
+            <div class="recommendation-box">💡 ${c.recommendation}</div>
+          </div>` : ""}
+          ${c.original_text ? `<div class="clause-section">
+            <div class="clause-section-label">Original Text</div>
+            <div class="original-text">${c.original_text}</div>
+          </div>` : ""}
+        </div>
+      </div>`
+    ).join("");
+
+    document.getElementById("page-content").innerHTML = `
+      <!-- Score Section -->
+      <div class="score-section">
+        <div class="gauge-wrap">${buildGaugeSVG(score, color)}</div>
+        <div class="doc-info">
+          <span class="doc-type-tag">${a.document_type}</span>
+          <h2>${doc.filename}</h2>
+          <div class="summary-text">${a.summary}</div>
+        </div>
+        <div class="score-right">
+          <div class="score-level ${a.risk_level}">${a.risk_level} RISK</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">${(a.clauses||[]).length} clauses analyzed</div>
+        </div>
+      </div>
+
+      ${partySectionHtml}
+
+      <!-- Insights Grid -->
+      <div class="insights-grid">
+        <div class="insight-card">
+          <h3>⚠️ Key Risks</h3>
+          <ul class="insight-list">${risksHtml}</ul>
+        </div>
+        <div class="insight-card">
+          <h3>✅ Recommendations</h3>
+          <ul class="insight-list">${recsHtml}</ul>
+        </div>
+      </div>
+
+      <!-- Clauses -->
+      <div class="clauses-section">
+        <div class="clauses-header">
+          <h3 style="font-size:1rem;font-weight:700">${(a.clauses||[]).length} Clauses Analyzed</h3>
+          <div class="clauses-filter">
+            <button class="filter-btn active" onclick="filterClauses('ALL', this)">All</button>
+            <button class="filter-btn HIGH" onclick="filterClauses('HIGH', this)">High</button>
+            <button class="filter-btn MEDIUM" onclick="filterClauses('MEDIUM', this)">Medium</button>
+            <button class="filter-btn LOW" onclick="filterClauses('LOW', this)">Low</button>
+          </div>
+        </div>
+        <div id="clauses-list">${clausesHtml}</div>
+      </div>
+    `;
+  }
+
+  function toggleClause(id) {
+    const body = document.getElementById(`body-${id}`);
+    const chev = document.getElementById(`chevron-${id}`);
+    body.classList.toggle("open");
+    chev.style.transform = body.classList.contains("open") ? "rotate(180deg)" : "";
+  }
+
+  function filterClauses(level, btn) {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".clause-card").forEach(card => {
+      card.style.display = (level === "ALL" || card.classList.contains(level)) ? "block" : "none";
+    });
+  }
+
+  function renderAnalyzingState(doc) {
+    document.getElementById("page-content").innerHTML = `
+      <div class="analysis-loading">
+        <div class="analyzing-anim">⚙️</div>
+        <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:8px">AI is Analyzing Your Document</h3>
+        <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:16px">${doc.filename}</p>
+        <div class="analyzing-progress">
+          <div class="analyzing-step"><span class="step-check">✓</span> Document uploaded & text extracted</div>
+          <div class="analyzing-step"><div class="spinner" style="width:14px;height:14px;border-width:2px"></div> Running LEGAL-BERT clause classification...</div>
+          <div class="analyzing-step" style="opacity:0.4">○ Computing 4-dimensional risk scores</div>
+          <div class="analyzing-step" style="opacity:0.4">○ Generating plain-English explanations</div>
+          <div class="analyzing-step" style="opacity:0.4">○ Building Virtual Lawyer knowledge base</div>
+        </div>
+        <p style="font-size:0.8rem;color:var(--text-dim);margin-top:20px">This usually takes 30-90 seconds</p>
+      </div>`;
+  }
+
+  async function loadDoc() {
+    try {
+      const doc = await apiCall(`/documents/${docId}`);
+      currentDoc = doc;
+      if (doc.status === "analyzing" || doc.status === "pending") {
+        renderAnalyzingState(doc);
+        if (!pollTimer) pollTimer = setInterval(loadDoc, 4000);
+      } else if (doc.status === "done" && doc.analysis) {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        renderAnalysisPage(doc);
+      } else if (doc.status === "error") {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        document.getElementById("page-content").innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">❌</div>
+            <h3>Analysis Failed</h3>
+            <p>Something went wrong during analysis. Please try again.</p>
+            <button class="btn-primary" onclick="retryAnalysis()">Retry Analysis</button>
+          </div>`;
+      } else {
+        document.getElementById("page-content").innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📄</div>
+            <h3>Not Analyzed Yet</h3>
+            <p>This document hasn't been analyzed. Start the analysis now.</p>
+            <button class="btn-primary" onclick="retryAnalysis()">🔍 Analyze Document</button>
+          </div>`;
+      }
+    } catch (e) {
+      showToast(e.message, "error");
+    }
+  }
+
+  async function retryAnalysis() {
+    try {
+      await apiCall(`/documents/${docId}/analyze`, { method: "POST" });
+      showToast("Analysis started!", "success");
+      loadDoc();
+    } catch (e) { showToast(e.message, "error"); }
+  }
+
+  async function downloadReport() {
+    const btn = document.getElementById("report-btn");
+    btn.disabled = true; btn.textContent = "Generating...";
+    try {
+      const blob = await apiCall(`/documents/${docId}/report`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = (currentDoc?.filename || "document").replace(/\.[^.]+$/, "") + "_lexai_report.pdf";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("PDF report downloaded!", "success");
+    } catch (e) {
+      showToast(e.message, "error");
+    }
+    btn.disabled = false; btn.textContent = "⬇ Download PDF Report";
+  }
+
+  // Modal helpers
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+  document.querySelectorAll(".modal-overlay").forEach(m => {
+    m.addEventListener("click", e => { if (e.target === m) m.classList.remove("open"); });
+  });
+
+  async function openRewriteModal() {
+    openModal("rewrite-modal");
+    document.getElementById("rewrite-content").innerHTML = `
+      <div style="text-align:center;padding:40px 20px">
+        <div style="font-size:2.5rem;animation:rotate 2s linear infinite;display:inline-block">⚙️</div>
+        <p style="margin-top:12px;color:var(--text-muted);font-size:0.88rem">AI is rewriting risky clauses to be fair and balanced...</p>
+        <p style="font-size:0.79rem;color:var(--text-dim);margin-top:6px">This may take 20-40 seconds</p>
+      </div>`;
+    try {
+      const resp = await apiCall(`/documents/${docId}/rewrite`, { method: "POST" });
+      const results = resp.rewrites || [];
+      if (!results || results.length === 0) {
+        document.getElementById("rewrite-content").innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:32px">No high/medium risk clauses found to rewrite.</p>`;
+        return;
+      }
+      document.getElementById("rewrite-content").innerHTML = results.map(r => `
+        <div class="rewrite-card">
+          <div class="rewrite-card-title">
+            <span class="risk-badge risk-${r.risk_level}">${r.risk_level}</span>
+            ${r.title}
+          </div>
+          <div class="compare-cols">
+            <div>
+              <div class="compare-col-label">⚠️ Original (Risky)</div>
+              <div class="compare-text">${r.original_text || "—"}</div>
+            </div>
+            <div>
+              <div class="compare-col-label">✅ Rewritten (Fair)</div>
+              <div class="compare-text new-text">${r.rewritten_clause || "—"}</div>
+            </div>
+          </div>
+          ${r.negotiation_point ? `<div class="negotiation-point">💬 <strong>What to say:</strong> ${r.negotiation_point}</div>` : ""}
+        </div>
+      `).join("");
+    } catch (e) {
+      document.getElementById("rewrite-content").innerHTML = `<p style="color:var(--high);text-align:center;padding:32px">${e.message}</p>`;
+    }
+  }
+
+  async function openLetterModal() {
+    openModal("letter-modal");
+    document.getElementById("letter-content").innerHTML = `
+      <div style="text-align:center;padding:40px 20px">
+        <div style="font-size:2.5rem;animation:rotate 2s linear infinite;display:inline-block">⚙️</div>
+        <p style="margin-top:12px;color:var(--text-muted);font-size:0.88rem">AI lawyer is drafting your negotiation letter...</p>
+        <p style="font-size:0.79rem;color:var(--text-dim);margin-top:6px">This may take 15-30 seconds</p>
+      </div>`;
+    try {
+      const userName = getUser()?.name || "User";
+      const data = await apiCall(`/documents/${docId}/negotiation-letter`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_name: userName })
+      });
+      const letterText = data.letter || data;
+      document.getElementById("letter-content").innerHTML = `
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:16px">
+          <button class="btn-secondary" onclick="copyLetter()">📋 Copy Letter</button>
+          <button class="btn-primary" onclick="downloadLetter()">⬇ Download .txt</button>
+        </div>
+        <div class="letter-preview" id="letter-text">${letterText}</div>
+        <p style="font-size:0.78rem;color:var(--text-dim);margin-top:12px;text-align:center">
+          Review and customize before sending. This is an AI-generated draft.
+        </p>`;
+      window._letterText = letterText;
+    } catch (e) {
+      document.getElementById("letter-content").innerHTML = `<p style="color:var(--high);text-align:center;padding:32px">${e.message}</p>`;
+    }
+  }
+
+  function copyLetter() {
+    navigator.clipboard.writeText(window._letterText || "").then(() => showToast("Copied!", "success"));
+  }
+  function downloadLetter() {
+    const blob = new Blob([window._letterText || ""], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "negotiation_letter.txt"; a.click();
+    URL.revokeObjectURL(url);
+    showToast("Letter downloaded!", "success");
+  }
+
+  loadDoc();
+</script>
+</body>
+</html>

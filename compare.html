@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexAI — Compare Documents</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app-style.css" />
+  <style>
+    .compare-picker {
+      display: grid;
+      grid-template-columns: 1fr 80px 1fr;
+      gap: 20px;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+    .vs-divider {
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: var(--text-dim);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 48px; height: 48px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto;
+    }
+    .doc-picker {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .doc-picker h4 {
+      font-size: 0.8rem; font-weight: 700; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+      margin-bottom: 12px;
+    }
+    .doc-picker select {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    .doc-picker select:focus { outline: none; border-color: var(--primary); }
+    .doc-picker select option { background: #131929; }
+
+    /* Verdict card */
+    .verdict-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    .verdict-winner {
+      font-size: 1.6rem; font-weight: 900;
+      margin-bottom: 8px;
+    }
+    .verdict-winner.A { color: #22c55e; }
+    .verdict-winner.B { color: #1a56ff; }
+    .verdict-text { font-size: 0.9rem; color: var(--text-muted); line-height: 1.7; max-width: 600px; margin: 0 auto; }
+
+    /* Score comparison */
+    .score-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .score-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+    .score-box.winner { border-color: #22c55e; }
+    .score-box .box-doc-name {
+      font-size: 0.82rem; font-weight: 700; color: var(--text-muted);
+      margin-bottom: 12px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .score-box .big-score { font-size: 3rem; font-weight: 900; line-height: 1; }
+    .score-box .score-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+
+    /* Differences table */
+    .diff-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.84rem;
+    }
+    .diff-table th {
+      background: rgba(26,86,255,0.12);
+      color: #6fa3ff;
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .diff-table th:first-child { border-radius: 10px 0 0 0; }
+    .diff-table th:last-child { border-radius: 0 10px 0 0; }
+    .diff-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .diff-table tr:last-child td { border-bottom: none; }
+    .diff-table td.topic-col { font-weight: 700; color: var(--text); }
+    .winner-badge { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 100px; }
+    .winner-a { background: rgba(34,197,94,0.15); color: #4ade80; }
+    .winner-b { background: rgba(26,86,255,0.15); color: #6fa3ff; }
+    .winner-tie { background: rgba(255,255,255,0.08); color: var(--text-muted); }
+
+    /* Clause lists */
+    .clause-diff-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .clause-diff-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .clause-diff-box h4 { font-size: 0.85rem; font-weight: 700; margin-bottom: 14px; }
+    .clause-diff-box ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .clause-diff-box li {
+      font-size: 0.82rem; color: var(--text-muted);
+      padding: 8px 12px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+
+    .compare-loading {
+      text-align: center; padding: 60px 20px;
+    }
+    .compare-anim {
+      font-size: 3rem;
+      display: inline-block;
+      animation: scale 1.5s ease-in-out infinite;
+    }
+    @keyframes scale { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+
+    #results-section { display: none; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><span class="logo-icon">⚖</span>Lex<span class="accent">AI</span></div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" href="dashboard.html"><span class="nav-icon">📁</span> My Documents</a>
+      <a class="nav-item" href="generate.html"><span class="nav-icon">✨</span> Contract Generator</a>
+      <a class="nav-item active" href="compare.html"><span class="nav-icon">⚖️</span> Compare Documents</a>
+      <a class="nav-item" href="index.html"><span class="nav-icon">🏠</span> Home</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="user-info">
+        <div class="user-avatar" id="user-avatar">U</div>
+        <div>
+          <div class="user-name" id="user-name">Loading...</div>
+          <div class="user-email" id="user-email"></div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="logout()">Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">⚖️ Document Comparison</div>
+        <div class="topbar-subtitle">AI-powered side-by-side legal document analysis</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+      <!-- Picker -->
+      <div class="compare-picker">
+        <div class="doc-picker">
+          <h4>📄 Document A</h4>
+          <select id="doc-a">
+            <option value="">— Select a document —</option>
+          </select>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="doc-picker">
+          <h4>📄 Document B</h4>
+          <select id="doc-b">
+            <option value="">— Select a document —</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin-bottom:32px">
+        <button class="btn-primary" id="compare-btn" onclick="runComparison()" style="padding:12px 40px;font-size:0.95rem">
+          ⚖️ Compare Documents
+        </button>
+        <p style="font-size:0.8rem;color:var(--text-dim);margin-top:10px">Both documents must be analyzed first</p>
+      </div>
+
+      <!-- Loading -->
+      <div class="compare-loading" id="compare-loading" style="display:none">
+        <div class="compare-anim">⚖️</div>
+        <h3 style="font-size:1.1rem;font-weight:700;margin:16px 0 8px">AI is Comparing Your Documents</h3>
+        <p style="font-size:0.88rem;color:var(--text-muted)">Analyzing differences, risks, and key clauses...</p>
+        <p style="font-size:0.8rem;color:var(--text-dim);margin-top:6px">Takes about 15-25 seconds</p>
+      </div>
+
+      <!-- Results -->
+      <div id="results-section">
+
+        <!-- Verdict -->
+        <div class="verdict-card">
+          <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-dim);margin-bottom:10px">AI Verdict</div>
+          <div class="verdict-winner" id="verdict-winner"></div>
+          <div class="verdict-text" id="verdict-text"></div>
+          <div style="margin-top:16px">
+            <span id="recommendation-text" style="font-size:0.85rem;color:#6fa3ff;background:rgba(26,86,255,0.08);border:1px solid rgba(26,86,255,0.2);padding:10px 16px;border-radius:10px;display:inline-block;max-width:600px;line-height:1.6"></span>
+          </div>
+        </div>
+
+        <!-- Score Comparison -->
+        <div class="score-compare">
+          <div class="score-box" id="score-box-a">
+            <div class="box-doc-name" id="doc-a-name">Document A</div>
+            <div class="big-score" id="score-a">—</div>
+            <div class="score-sub">Risk Score</div>
+            <div style="margin-top:10px"><span class="risk-badge" id="risk-a">—</span></div>
+          </div>
+          <div class="score-box" id="score-box-b">
+            <div class="box-doc-name" id="doc-b-name">Document B</div>
+            <div class="big-score" id="score-b">—</div>
+            <div class="score-sub">Risk Score</div>
+            <div style="margin-top:10px"><span class="risk-badge" id="risk-b">—</span></div>
+          </div>
+        </div>
+
+        <!-- Key Differences -->
+        <div class="form-section" style="margin-bottom:24px">
+          <h3>🔍 Key Differences</h3>
+          <div style="overflow-x:auto">
+            <table class="diff-table">
+              <thead>
+                <tr>
+                  <th style="width:18%">Topic</th>
+                  <th style="width:32%">Document A</th>
+                  <th style="width:32%">Document B</th>
+                  <th style="width:10%">Better</th>
+                  <th style="width:8%">Reason</th>
+                </tr>
+              </thead>
+              <tbody id="diff-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Added / Removed Clauses -->
+        <div class="clause-diff-grid">
+          <div class="clause-diff-box">
+            <h4>➕ Added in Document B</h4>
+            <ul id="added-list"></ul>
+          </div>
+          <div class="clause-diff-box">
+            <h4>➖ Removed in Document B</h4>
+            <ul id="removed-list"></ul>
+          </div>
+        </div>
+
+        <!-- Re-compare -->
+        <div style="text-align:center;margin-top:8px">
+          <button class="btn-secondary" onclick="resetComparison()">⟳ New Comparison</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="api.js"></script>
+<script>
+  requireAuth();
+  const user = getUser();
+  if (user) {
+    document.getElementById("user-name").textContent = user.name;
+    document.getElementById("user-email").textContent = user.email;
+    document.getElementById("user-avatar").textContent = user.name.charAt(0).toUpperCase();
+  }
+
+  async function loadDocs() {
+    try {
+      const docs = await apiCall("/documents");
+      const analyzed = docs.filter(d => d.status === "done");
+      const selA = document.getElementById("doc-a");
+      const selB = document.getElementById("doc-b");
+      analyzed.forEach(d => {
+        const opt = (val, id) => { const o = document.createElement("option"); o.value = id; o.textContent = val; return o; };
+        selA.appendChild(opt(`${d.filename} (${d.risk_level || "?"} · ${d.overall_risk_score || "?"}/${100})`, d.id));
+        selB.appendChild(opt(`${d.filename} (${d.risk_level || "?"} · ${d.overall_risk_score || "?"}/${100})`, d.id));
+      });
+      if (analyzed.length < 2) {
+        document.getElementById("compare-btn").disabled = true;
+        showToast("You need at least 2 analyzed documents to compare", "error");
+      }
+    } catch (e) { showToast(e.message, "error"); }
+  }
+
+  async function runComparison() {
+    const idA = document.getElementById("doc-a").value;
+    const idB = document.getElementById("doc-b").value;
+    if (!idA || !idB) { showToast("Please select two documents", "error"); return; }
+    if (idA === idB) { showToast("Please select two different documents", "error"); return; }
+
+    document.getElementById("compare-loading").style.display = "block";
+    document.getElementById("results-section").style.display = "none";
+    document.getElementById("compare-btn").disabled = true;
+
+    try {
+      const r = await apiCall("/compare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ doc_id_a: parseInt(idA), doc_id_b: parseInt(idB) })
+      });
+
+      const nameA = document.querySelector(`#doc-a option[value="${idA}"]`).textContent.split(" (")[0];
+      const nameB = document.querySelector(`#doc-b option[value="${idB}"]`).textContent.split(" (")[0];
+
+      renderResults(r, nameA, nameB);
+    } catch (e) {
+      showToast("Comparison failed: " + e.message, "error");
+    }
+
+    document.getElementById("compare-loading").style.display = "none";
+    document.getElementById("compare-btn").disabled = false;
+  }
+
+  function renderResults(r, nameA, nameB) {
+    const safer = r.safer_document;
+    const winnerName = safer === "A" ? nameA : nameB;
+    const winnerEl = document.getElementById("verdict-winner");
+    winnerEl.textContent = `✅ ${winnerName} is Safer`;
+    winnerEl.className = `verdict-winner ${safer}`;
+    document.getElementById("verdict-text").textContent = r.verdict || "";
+    document.getElementById("recommendation-text").textContent = "💡 " + (r.recommendation || "");
+
+    document.getElementById("doc-a-name").textContent = nameA;
+    document.getElementById("doc-b-name").textContent = nameB;
+    const sa = r.document_a_score || 0;
+    const sb = r.document_b_score || 0;
+    document.getElementById("score-a").textContent = `${sa}/100`;
+    document.getElementById("score-b").textContent = `${sb}/100`;
+    document.getElementById("score-a").style.color = sa >= 70 ? "#ff4d4d" : sa >= 40 ? "#ffaa00" : "#22c55e";
+    document.getElementById("score-b").style.color = sb >= 70 ? "#ff4d4d" : sb >= 40 ? "#ffaa00" : "#22c55e";
+    const ra = r.document_a_risk || "MEDIUM";
+    const rb = r.document_b_risk || "MEDIUM";
+    document.getElementById("risk-a").textContent = ra + " RISK";
+    document.getElementById("risk-a").className = `risk-badge risk-${ra}`;
+    document.getElementById("risk-b").textContent = rb + " RISK";
+    document.getElementById("risk-b").className = `risk-badge risk-${rb}`;
+    if (safer === "A") document.getElementById("score-box-a").classList.add("winner");
+    else document.getElementById("score-box-b").classList.add("winner");
+
+    const tbody = document.getElementById("diff-tbody");
+    tbody.innerHTML = (r.key_differences || []).map(d => {
+      const wc = d.winner === "A" ? "winner-a" : d.winner === "B" ? "winner-b" : "winner-tie";
+      const wl = d.winner === "A" ? nameA : d.winner === "B" ? nameB : "Tie";
+      return `<tr>
+        <td class="topic-col">${d.topic || ""}</td>
+        <td>${d.document_a || "—"}</td>
+        <td>${d.document_b || "—"}</td>
+        <td><span class="winner-badge ${wc}">${wl}</span></td>
+        <td style="font-size:0.78rem;color:var(--text-dim)">${d.reason || ""}</td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--text-dim)">No differences found</td></tr>`;
+
+    const addedList = document.getElementById("added-list");
+    addedList.innerHTML = (r.added_in_b || []).map(c =>
+      `<li><span>➕</span>${c}</li>`
+    ).join("") || `<li style="opacity:0.5"><span>—</span>None</li>`;
+
+    const removedList = document.getElementById("removed-list");
+    removedList.innerHTML = (r.removed_in_b || []).map(c =>
+      `<li><span>➖</span>${c}</li>`
+    ).join("") || `<li style="opacity:0.5"><span>—</span>None</li>`;
+
+    document.getElementById("results-section").style.display = "block";
+    document.getElementById("results-section").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function resetComparison() {
+    document.getElementById("results-section").style.display = "none";
+    document.getElementById("score-box-a").classList.remove("winner");
+    document.getElementById("score-box-b").classList.remove("winner");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  loadDocs();
+</script>
+</body>
+</html>
