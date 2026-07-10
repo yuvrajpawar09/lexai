@@ -14,7 +14,7 @@ if _env_file.exists():
             _k, _v = _line.split("=", 1)
             os.environ[_k.strip()] = _v.strip()
 
-from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, BackgroundTasks, status
+from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, BackgroundTasks, status, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -139,6 +139,7 @@ async def upload_document(
 def start_analysis(
     doc_id: int,
     background_tasks: BackgroundTasks,
+    x_language: str = Header(default="english"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -153,16 +154,16 @@ def start_analysis(
     doc.status = "analyzing"
     db.commit()
 
-    background_tasks.add_task(_run_analysis, doc_id, db)
+    background_tasks.add_task(_run_analysis, doc_id, db, x_language)
     return {"status": "analyzing", "message": "Analysis started. Poll /api/documents/{id} for status."}
 
 
-def _run_analysis(doc_id: int, db: Session):
+def _run_analysis(doc_id: int, db: Session, language: str = "english"):
     doc = db.query(Document).filter(Document.id == doc_id).first()
     if not doc:
         return
     try:
-        result = analyze_document(doc.text_content)
+        result = analyze_document(doc.text_content, language=language)
 
         # Remove old analysis if exists
         old = db.query(Analysis).filter(Analysis.document_id == doc_id).first()
@@ -279,6 +280,7 @@ def delete_document(doc_id: int, db: Session = Depends(get_db), current_user: Us
 def send_chat(
     doc_id: int,
     req: ChatRequest,
+    x_language: str = Header(default="english"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -311,7 +313,8 @@ def send_chat(
             doc_type=doc_type,
             summary=summary,
             question=req.message,
-            history=history_list
+            history=history_list,
+            language=x_language
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -390,7 +393,7 @@ def download_report(doc_id: int, db: Session = Depends(get_db), current_user: Us
 
 # ── Clause Rewriter ────────────────────────────────────────────────────────────
 @app.post("/api/documents/{doc_id}/rewrite")
-def rewrite_clauses(doc_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def rewrite_clauses(doc_id: int, x_language: str = Header(default="english"), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     from analyzer import rewrite_risky_clauses
     doc = db.query(Document).filter(Document.id == doc_id, Document.user_id == current_user.id).first()
     if not doc or not doc.analysis:
@@ -402,7 +405,7 @@ def rewrite_clauses(doc_id: int, db: Session = Depends(get_db), current_user: Us
     if not risky:
         raise HTTPException(status_code=400, detail="No risky clauses found to rewrite")
     try:
-        rewrites = rewrite_risky_clauses(risky, doc.analysis.document_type or "")
+        rewrites = rewrite_risky_clauses(risky, doc.analysis.document_type or "", language=x_language)
         return {"rewrites": rewrites}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -410,7 +413,7 @@ def rewrite_clauses(doc_id: int, db: Session = Depends(get_db), current_user: Us
 
 # ── Negotiation Letter ─────────────────────────────────────────────────────────
 @app.post("/api/documents/{doc_id}/negotiation-letter")
-def negotiation_letter(doc_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def negotiation_letter(doc_id: int, x_language: str = Header(default="english"), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     from analyzer import generate_negotiation_letter
     doc = db.query(Document).filter(Document.id == doc_id, Document.user_id == current_user.id).first()
     if not doc or not doc.analysis:
@@ -433,7 +436,8 @@ def negotiation_letter(doc_id: int, db: Session = Depends(get_db), current_user:
             summary=summary,
             party_analysis=party,
             clauses=clauses,
-            user_name=current_user.name
+            user_name=current_user.name,
+            language=x_language
         )
         return {"letter": letter}
     except Exception as e:
@@ -448,12 +452,12 @@ class ContractRequest(BaseModel):
     details: dict
 
 @app.post("/api/generate-contract")
-def generate_contract_endpoint(req: ContractRequest, current_user: User = Depends(get_current_user)):
+def generate_contract_endpoint(req: ContractRequest, x_language: str = Header(default="english"), current_user: User = Depends(get_current_user)):
     from analyzer import generate_contract
     if not os.getenv("GROQ_API_KEY"):
         raise HTTPException(status_code=503, detail="GROQ_API_KEY not configured")
     try:
-        contract_text = generate_contract(req.contract_type, req.party_a, req.party_b, req.details)
+        contract_text = generate_contract(req.contract_type, req.party_a, req.party_b, req.details, language=x_language)
         return {"contract": contract_text}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -465,7 +469,7 @@ class CompareRequest(BaseModel):
     doc_id_b: int
 
 @app.post("/api/compare")
-def compare_documents(req: CompareRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def compare_documents(req: CompareRequest, x_language: str = Header(default="english"), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     from analyzer import compare_documents_ai
     if not os.getenv("GROQ_API_KEY"):
         raise HTTPException(status_code=503, detail="GROQ_API_KEY not configured")
@@ -474,7 +478,7 @@ def compare_documents(req: CompareRequest, db: Session = Depends(get_db), curren
     if not doc_a or not doc_b:
         raise HTTPException(status_code=404, detail="One or both documents not found")
     try:
-        result = compare_documents_ai(doc_a.original_filename, doc_a.text_content, doc_b.original_filename, doc_b.text_content)
+        result = compare_documents_ai(doc_a.original_filename, doc_a.text_content, doc_b.original_filename, doc_b.text_content, language=x_language)
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

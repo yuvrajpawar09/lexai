@@ -12,19 +12,22 @@
   <!-- NAV -->
   <nav class="navbar" id="navbar">
     <div class="nav-inner">
-      <div class="nav-logo">
+      <a href="#home" class="nav-logo">
         <span class="logo-icon">⚖</span>
         <span class="logo-text">Lex<span class="accent">AI</span></span>
-      </div>
-      <ul class="nav-links">
+      </a>
+      <ul class="nav-links" id="navLinks">
         <li><a href="#home">Home</a></li>
         <li><a href="#features">Features</a></li>
         <li><a href="#how-it-works">How It Works</a></li>
         <li><a href="#results">Results</a></li>
         <li><a href="#tech">Technology</a></li>
       </ul>
-      <a href="login.html" id="nav-cta-btn" class="nav-cta">Get Started</a>
-      <button class="nav-toggle" id="navToggle">&#9776;</button>
+      <div class="nav-actions">
+        <a href="login.html" class="nav-signin" id="nav-signin-btn">Sign In</a>
+        <a href="login.html" id="nav-cta-btn" class="nav-cta">Get Started →</a>
+      </div>
+      <button class="nav-toggle" id="navToggle" onclick="document.getElementById('navLinks').classList.toggle('open')">&#9776;</button>
     </div>
   </nav>
 
@@ -611,10 +614,10 @@
           <h4>Cloud Deployment</h4>
           <p>AWS/GCP + NVIDIA T4 GPU — reduce clause inference from ~420ms to ~15ms per clause</p>
         </div>
-        <div class="future-card">
+        <div class="future-card" style="border-color:#bbf7d0;background:#f0fdf4">
           <div class="future-icon">🌍</div>
-          <h4>Multilingual Support</h4>
-          <p>Hindi, Marathi, Tamil via IndicBERT / mBERT with cross-lingual transfer learning</p>
+          <h4>Multilingual Support <span style="font-size:0.65rem;background:#dcfce7;color:#16a34a;border:1px solid #bbf7d0;padding:2px 8px;border-radius:100px;vertical-align:middle">✓ LIVE</span></h4>
+          <p>Hindi, Marathi, Tamil, Bengali, Telugu, Gujarati — AI responds in your language</p>
         </div>
         <div class="future-card">
           <div class="future-icon">🦙</div>
@@ -676,9 +679,9 @@
   <script>
     // If already logged in, update nav to show dashboard link
     if (isLoggedIn()) {
-      const u = getUser();
-      document.getElementById("nav-cta-btn").textContent = "My Dashboard";
+      document.getElementById("nav-cta-btn").textContent = "My Dashboard →";
       document.getElementById("nav-cta-btn").href = "dashboard.html";
+      document.getElementById("nav-signin-btn").style.display = "none";
       document.getElementById("hero-cta").textContent = "Go to Dashboard";
       document.getElementById("hero-cta").href = "dashboard.html";
     }

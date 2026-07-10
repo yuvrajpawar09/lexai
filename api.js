@@ -4,12 +4,80 @@
 
 const API_BASE = "http://localhost:8000/api";
 
+// ── Language helpers ───────────────────────
+const LANGUAGES = [
+  { code: "english",  label: "EN",  name: "English",  native: "English" },
+  { code: "hindi",    label: "हि",  name: "Hindi",    native: "हिंदी"   },
+  { code: "marathi",  label: "म",   name: "Marathi",  native: "मराठी"   },
+  { code: "tamil",    label: "த",   name: "Tamil",    native: "தமிழ்"   },
+  { code: "bengali",  label: "বা",  name: "Bengali",  native: "বাংলা"   },
+  { code: "telugu",   label: "తె",  name: "Telugu",   native: "తెలుగు"  },
+  { code: "gujarati", label: "ગુ",  name: "Gujarati", native: "ગુજરાતી" },
+];
+function getLang() { return localStorage.getItem("lexai_lang") || "english"; }
+function setLang(lang) {
+  localStorage.setItem("lexai_lang", lang);
+  _updateLangSelector();
+  _updateTopbarLang();
+  const l = LANGUAGES.find(x => x.code === lang);
+  if (l) showToast(`Language: ${l.native} — new analyses & chats will be in ${l.name}`, "success");
+}
+function _updateTopbarLang() {
+  const el = document.getElementById("topbar-lang-badge");
+  if (!el) return;
+  const cur = getLang();
+  const l = LANGUAGES.find(x => x.code === cur);
+  if (!l || cur === "english") { el.style.display = "none"; return; }
+  el.style.display = "inline-flex";
+  el.textContent = "🌐 " + l.native;
+}
+function injectTopbarLang() {
+  const topbar = document.querySelector(".topbar");
+  if (!topbar || document.getElementById("topbar-lang-badge")) return;
+  const badge = document.createElement("span");
+  badge.id = "topbar-lang-badge";
+  badge.style.cssText = "display:none;align-items:center;background:rgba(26,86,255,0.15);border:1px solid rgba(26,86,255,0.3);color:#6fa3ff;padding:4px 12px;border-radius:100px;font-size:0.75rem;font-weight:700;margin-right:8px";
+  // Insert before first child of topbar's button area
+  const btnArea = topbar.querySelector("div:last-child") || topbar;
+  btnArea.prepend(badge);
+  _updateTopbarLang();
+}
+function _updateLangSelector() {
+  const cur = getLang();
+  document.querySelectorAll(".lang-btn").forEach(btn => {
+    btn.classList.toggle("lang-active", btn.dataset.lang === cur);
+  });
+}
+function injectLangSelector() {
+  if (document.getElementById("lang-selector")) return;
+  const nav = document.querySelector(".sidebar-nav");
+  if (!nav) return;
+  const cur = getLang();
+  const div = document.createElement("div");
+  div.id = "lang-selector";
+  div.innerHTML = `
+    <div class="lang-selector-label">🌐 Language</div>
+    <div class="lang-btns">
+      ${LANGUAGES.map(l => `
+        <button class="lang-btn${l.code === cur ? " lang-active" : ""}"
+          data-lang="${l.code}" title="${l.name} — ${l.native}"
+          onclick="setLang('${l.code}')">${l.label}</button>
+      `).join("")}
+    </div>`;
+  nav.after(div);
+}
+document.addEventListener("DOMContentLoaded", () => {
+  injectLangSelector();
+  injectTopbarLang();
+});
+
 async function apiCall(endpoint, options = {}) {
   const token = localStorage.getItem("lexai_token");
   const isFormData = options.body instanceof FormData;
   const headers = {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    "X-Language": getLang(),
     ...(options.headers || {}),
   };
 

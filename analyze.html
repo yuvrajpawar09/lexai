@@ -304,6 +304,20 @@
       </div>
     </div>
 
+    <!-- Language re-analyze banner -->
+    <div id="lang-banner" style="display:none;background:rgba(26,86,255,0.1);border:1px solid rgba(26,86,255,0.25);border-radius:12px;padding:14px 20px;margin:0 32px 0;display:none;align-items:center;justify-content:space-between;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:1.2rem">🌐</span>
+        <div>
+          <div style="font-size:0.85rem;font-weight:700;color:var(--text)" id="lang-banner-title">Language Changed</div>
+          <div style="font-size:0.78rem;color:var(--text-muted)" id="lang-banner-desc">Re-analyze to see results in the selected language</div>
+        </div>
+      </div>
+      <button class="btn-primary" id="lang-reanalyze-btn" onclick="reanalyzeInLang()" style="white-space:nowrap;flex-shrink:0">
+        🔄 Re-analyze Now
+      </button>
+    </div>
+
     <div class="page-content" id="page-content">
       <div class="analysis-loading" id="loading-state">
         <div class="analyzing-anim">⚙️</div>
@@ -582,6 +596,64 @@
     btn.disabled = false; btn.textContent = "⬇ Download PDF Report";
   }
 
+  // ── Language banner ──────────────────────────────────────────────────────────
+  let _userChangedLang = false;
+
+  function showLangBanner() {
+    const lang = getLang();
+    const banner = document.getElementById("lang-banner");
+    if (!banner) return;
+    const langObj = LANGUAGES.find(l => l.code === lang);
+    const langName = langObj ? langObj.native : lang;
+    document.getElementById("lang-banner-title").textContent = `🌐 Re-analyze in ${langName}`;
+    document.getElementById("lang-banner-desc").textContent =
+      `Click below to re-analyze this document and get results in ${langName}.`;
+    document.getElementById("lang-reanalyze-btn").textContent = `🔄 Re-analyze in ${langName}`;
+    banner.style.display = "flex";
+  }
+
+  function checkLangBanner() {
+    const banner = document.getElementById("lang-banner");
+    if (!banner) return;
+    // On page load: only show if non-English language was previously set
+    if (!_userChangedLang) {
+      if (getLang() !== "english") showLangBanner();
+      else banner.style.display = "none";
+      return;
+    }
+    // User explicitly clicked a language button — always show banner
+    showLangBanner();
+  }
+
+  async function reanalyzeInLang() {
+    const btn = document.getElementById("lang-reanalyze-btn");
+    const targetLang = getLang();
+    const langObj = LANGUAGES.find(l => l.code === targetLang);
+    btn.disabled = true;
+    btn.textContent = "Starting...";
+    try {
+      await apiCall(`/documents/${docId}/analyze`, { method: "POST" });
+      document.getElementById("lang-banner").style.display = "none";
+      _userChangedLang = false;
+      showToast("Re-analysis started in " + (langObj?.native || targetLang) + "!", "success");
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = null;
+      loadDoc();
+    } catch (e) {
+      showToast(e.message, "error");
+      btn.disabled = false;
+      btn.textContent = `🔄 Re-analyze in ${langObj?.native || targetLang}`;
+    }
+  }
+
+  // Watch for language changes — set flag so banner always appears on click
+  const _origSetLang = window.setLang;
+  window.setLang = function(lang) {
+    if (_origSetLang) _origSetLang(lang);
+    _userChangedLang = true;
+    checkLangBanner();
+  };
+
   // Modal helpers
   function openModal(id) { document.getElementById(id).classList.add("open"); }
   function closeModal(id) { document.getElementById(id).classList.remove("open"); }
@@ -672,6 +744,7 @@
   }
 
   loadDoc();
+  checkLangBanner();
 </script>
 </body>
 </html>

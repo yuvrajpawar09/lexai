@@ -5,6 +5,34 @@ from groq import Groq
 
 MODEL = "llama-3.3-70b-versatile"   # Groq free tier — fast & capable
 
+LANG_NAMES = {
+    "hindi":    "Hindi (हिंदी) using Devanagari script",
+    "marathi":  "Marathi (मराठी) using Devanagari script",
+    "tamil":    "Tamil (தமிழ்) using Tamil script",
+    "bengali":  "Bengali (বাংলা) using Bengali script",
+    "telugu":   "Telugu (తెలుగు) using Telugu script",
+    "gujarati": "Gujarati (ગુજરાતી) using Gujarati script",
+}
+
+def _lang_json_note(language: str) -> str:
+    """Instruction for JSON-returning functions: keep keys English, values in chosen language."""
+    lang = language.lower().strip()
+    if lang not in LANG_NAMES:
+        return ""
+    return (
+        f"\n\nCRITICAL LANGUAGE INSTRUCTION: Write ALL text values — summary, explanation, "
+        f"risk_reason, recommendation, key_risks items, recommendations items, and "
+        f"party_analysis.favors — in {LANG_NAMES[lang]}. "
+        f"Keep every JSON key in English exactly as specified above."
+    )
+
+def _lang_text_note(language: str) -> str:
+    """Instruction for free-text responses: respond entirely in chosen language."""
+    lang = language.lower().strip()
+    if lang not in LANG_NAMES:
+        return ""
+    return f"\n\nIMPORTANT: Write your entire response in {LANG_NAMES[lang]}."
+
 
 def _get_client():
     key = os.getenv("GROQ_API_KEY", "")
@@ -111,10 +139,10 @@ def _parse_json(raw: str) -> dict:
         raise ValueError("Failed to parse AI response as JSON")
 
 
-def analyze_document(text: str) -> dict:
+def analyze_document(text: str, language: str = "english") -> dict:
     client = _get_client()
-    truncated = text[:24000] if len(text) > 24000 else text  # Groq context limit
-    prompt = ANALYSIS_PROMPT.format(document_text=truncated)
+    truncated = text[:24000] if len(text) > 24000 else text
+    prompt = ANALYSIS_PROMPT.format(document_text=truncated) + _lang_json_note(language)
 
     response = client.chat.completions.create(
         model=MODEL,
@@ -125,7 +153,7 @@ def analyze_document(text: str) -> dict:
     return _parse_json(response.choices[0].message.content)
 
 
-def chat_with_document(doc_text: str, doc_type: str, summary: str, question: str, history: list) -> str:
+def chat_with_document(doc_text: str, doc_type: str, summary: str, question: str, history: list, language: str = "english") -> str:
     client = _get_client()
 
     history_str = "\n".join(
@@ -140,7 +168,7 @@ def chat_with_document(doc_text: str, doc_type: str, summary: str, question: str
         document_text=truncated,
         history=history_str or "No previous conversation.",
         question=question
-    )
+    ) + _lang_text_note(language)
 
     response = client.chat.completions.create(
         model=MODEL,
@@ -151,7 +179,7 @@ def chat_with_document(doc_text: str, doc_type: str, summary: str, question: str
     return response.choices[0].message.content.strip()
 
 
-def rewrite_risky_clauses(clauses: list, doc_type: str) -> list:
+def rewrite_risky_clauses(clauses: list, doc_type: str, language: str = "english") -> list:
     client = _get_client()
     results = []
     for clause in clauses:
@@ -172,6 +200,7 @@ Return ONLY valid JSON:
   "rewritten_clause": "The complete rewritten clause text that is fair and balanced...",
   "negotiation_point": "What to say to the other party when proposing this change..."
 }}"""
+        prompt += _lang_json_note(language)
         try:
             resp = client.chat.completions.create(
                 model=MODEL,
@@ -200,7 +229,7 @@ Return ONLY valid JSON:
     return results
 
 
-def generate_negotiation_letter(doc_type: str, summary: str, party_analysis: dict, clauses: list, user_name: str) -> str:
+def generate_negotiation_letter(doc_type: str, summary: str, party_analysis: dict, clauses: list, user_name: str, language: str = "english") -> str:
     client = _get_client()
     risky = [c for c in clauses if c.get("risk_level") in ("HIGH", "MEDIUM")]
     clause_list = "\n".join(
@@ -227,7 +256,7 @@ Write a professional, firm but polite negotiation letter that:
 4. Closes professionally requesting a revised draft
 5. Uses formal legal letter format
 
-Make it sound like it was written by a real lawyer. Use today's date. Sign as "{user_name}" with "[Your Designation]" placeholder."""
+Make it sound like it was written by a real lawyer. Use today's date. Sign as {user_name} with [Your Designation] placeholder.{_lang_text_note(language)}"""
 
     resp = client.chat.completions.create(
         model=MODEL,
@@ -238,7 +267,7 @@ Make it sound like it was written by a real lawyer. Use today's date. Sign as "{
     return resp.choices[0].message.content.strip()
 
 
-def generate_contract(contract_type: str, party_a: str, party_b: str, details: dict) -> str:
+def generate_contract(contract_type: str, party_a: str, party_b: str, details: dict, language: str = "english") -> str:
     client = _get_client()
     details_str = "\n".join(f"- {k}: {v}" for k, v in details.items() if v)
 
@@ -259,7 +288,7 @@ Requirements:
 5. Use proper legal language and formatting with numbered sections
 6. Reference relevant Indian laws (Indian Contract Act 1872, etc.) where appropriate
 
-Write the COMPLETE contract text. Do not add any explanation before or after — just the contract."""
+Write the COMPLETE contract text. Do not add any explanation before or after — just the contract.""" + _lang_text_note(language)
 
     resp = client.chat.completions.create(
         model=MODEL,
@@ -270,7 +299,7 @@ Write the COMPLETE contract text. Do not add any explanation before or after —
     return resp.choices[0].message.content.strip()
 
 
-def compare_documents_ai(name_a: str, text_a: str, name_b: str, text_b: str) -> dict:
+def compare_documents_ai(name_a: str, text_a: str, name_b: str, text_b: str, language: str = "english") -> dict:
     client = _get_client()
     trunc_a = text_a[:12000]
     trunc_b = text_b[:12000]
@@ -308,7 +337,7 @@ Return ONLY valid JSON:
   "added_in_b": ["Clauses/terms present in B but not in A"],
   "removed_in_b": ["Clauses/terms present in A but not in B"],
   "recommendation": "Specific advice on which to sign and what to negotiate"
-}}"""
+}}""" + _lang_json_note(language)
 
     resp = client.chat.completions.create(
         model=MODEL,

@@ -239,7 +239,10 @@
             <textarea id="msg-input" placeholder="Ask about your legal document..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
             <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
           </div>
-          <div class="input-hint">Press Enter to send · Shift+Enter for new line</div>
+          <div class="input-hint">
+            Press Enter to send · Shift+Enter for new line &nbsp;·&nbsp;
+            <span id="chat-lang-hint" style="color:#6fa3ff"></span>
+          </div>
         </div>
       </div>
     </div>
@@ -405,9 +408,25 @@
     } catch (e) { console.error("Load history error:", e); }
   }
 
+  function updateChatLangHint() {
+    const hint = document.getElementById("chat-lang-hint");
+    if (!hint) return;
+    const lang = getLang();
+    if (lang === "english") { hint.textContent = ""; return; }
+    const l = LANGUAGES.find(x => x.code === lang);
+    hint.textContent = l ? `🌐 AI will reply in ${l.native}` : "";
+  }
+
+  const _origSetLangChat = window.setLang;
+  window.setLang = function(lang) {
+    if (_origSetLangChat) _origSetLangChat(lang);
+    updateChatLangHint();
+  };
+
   (async () => {
     await loadDocInfo();
     await loadHistory();
+    updateChatLangHint();
     document.getElementById("msg-input").focus();
   })();
 </script>
